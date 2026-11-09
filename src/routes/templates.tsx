@@ -32,12 +32,12 @@ function Templates() {
 
   async function use(t: TemplateRow) {
     const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return navigate({ to: "/auth", search: { redirect: "/templates" } });
+    if (!u.user) { navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
     const { data: p, error } = await supabase.from("projects").insert({ owner_id: u.user.id, name: t.name, description: t.description, html: t.html }).select("id").single();
-    if (error || !p) return toast.error("Could not copy the template");
+    if (error || !p) { toast.error("Could not copy the template"); return; }
     await supabase.from("project_versions").insert({ project_id: p.id, html: t.html, prompt: `Started from template: ${t.name}` });
     await supabase.rpc("bump_template_uses", { _tid: t.id });
-    navigate({ to: "/build/$id", params: { id: p.id } });
+    navigate({ to: "/build/$id", params: { id: p.id }, search: {} });
   }
 
   return (

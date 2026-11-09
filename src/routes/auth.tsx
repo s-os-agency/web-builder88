@@ -12,10 +12,12 @@ import { Logo } from "@/components/b88/logo";
 type Search = { mode?: "signup" | "signin"; redirect?: string };
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    mode: s.mode === "signup" ? "signup" : undefined,
-    redirect: typeof s.redirect === "string" ? s.redirect : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => {
+    const out: Search = {};
+    if (s["mode"] === "signup") out.mode = "signup";
+    if (typeof s["redirect"] === "string") out.redirect = s["redirect"];
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Sign in — Build88" },

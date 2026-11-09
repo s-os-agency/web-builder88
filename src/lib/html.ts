@@ -1,7 +1,7 @@
 /** Pulls a full HTML document out of an AI reply. Returns null when none is present. */
 export function extractHtml(text: string): string | null {
   const fenced = text.match(/```html\s*([\s\S]*?)(```|$)/i);
-  const body = fenced ? fenced[1] : text;
+  const body = (fenced ? fenced[1] : text) ?? "";
   const start = body.search(/<!doctype html|<html/i);
   if (start === -1) return null;
   const end = body.toLowerCase().lastIndexOf("</html>");
@@ -14,7 +14,7 @@ export function splitReply(text: string): { message: string; suggestions: string
   const sugMatch = message.match(/SUGGESTIONS:\s*([\s\S]*)$/i);
   let suggestions: string[] = [];
   if (sugMatch) {
-    suggestions = sugMatch[1]
+    suggestions = (sugMatch[1] ?? "")
       .split("\n")
       .map((l) => l.replace(/^[-*\d.\s]+/, "").trim())
       .filter(Boolean)

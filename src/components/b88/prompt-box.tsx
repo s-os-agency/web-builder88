@@ -17,7 +17,7 @@ export function PromptBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const target = IDEAS[idea];
+    const target = IDEAS[idea] ?? "";
     if (typed.length < target.length) {
       const t = setTimeout(() => setTyped(target.slice(0, typed.length + 1)), 40);
       return () => clearTimeout(t);

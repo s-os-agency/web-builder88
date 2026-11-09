@@ -107,7 +107,7 @@ function Analytics({ id }: { id: string }) {
     return { day: d.slice(5), views: views.filter((v) => v.created_at.startsWith(d)).length };
   });
   const unique = new Set(views.map((v) => v.visitor_id)).size;
-  const today = days[29].views;
+  const today = days[29]?.views ?? 0;
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
@@ -151,7 +151,7 @@ function Team({ id, isOwner }: { id: string; isOwner: boolean }) {
   async function invite(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.from("project_members").insert({ project_id: id, email: email.trim().toLowerCase(), role });
-    if (error) return toast.error(error.code === "23505" ? "Already invited" : "Couldn't invite");
+    if (error) { toast.error(error.code === "23505" ? "Already invited" : "Couldn't invite"); return; }
     setEmail(""); refetch(); toast.success("Teammate added. They'll see this app when they sign in with that email.");
   }
   return (
@@ -275,7 +275,7 @@ function Automations({ id }: { id: string }) {
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={async (e) => {
           e.preventDefault();
           const { error } = await supabase.from("automations").insert({ project_id: id, name, trigger_type: trigger, trigger_config: config, action });
-          if (error) return toast.error("Couldn't save");
+          if (error) { toast.error("Couldn't save"); return; }
           setName(""); setAction(""); refetch(); toast.success("Automation created");
         }}>
           <Input required placeholder="Name, e.g. Daily summary" value={name} onChange={(e) => setName(e.target.value)} className="h-10 sm:col-span-2" />

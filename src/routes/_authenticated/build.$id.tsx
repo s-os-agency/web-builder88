@@ -17,7 +17,7 @@ import { extractHtml, splitReply, slugify } from "@/lib/html";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
 
 export const Route = createFileRoute("/_authenticated/build/$id")({
-  validateSearch: (s: Record<string, unknown>) => ({ prompt: typeof s.prompt === "string" ? s.prompt : undefined }),
+  validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
   head: () => ({
     meta: [
       { title: "Builder — Build88" },
@@ -380,7 +380,7 @@ function PublishDialog({ open, onOpenChange, project, onChange }: { open: boolea
     const slug = project.slug ?? slugify(project.name);
     const { error } = await supabase.from("projects").update({ slug, published: true, visibility: "public", published_at: new Date().toISOString() }).eq("id", project.id);
     setBusy(false);
-    if (error) return toast.error("Couldn't publish");
+    if (error) { toast.error("Couldn't publish"); return; }
     toast.success("Your app is live!");
     onChange();
   }

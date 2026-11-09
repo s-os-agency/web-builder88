@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/projects")({
-  validateSearch: (s: Record<string, unknown>) => ({ prompt: typeof s.prompt === "string" ? s.prompt : undefined }),
+  validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
   head: () => ({
     meta: [
       { title: "My apps — Build88" },
@@ -23,8 +23,8 @@ export const Route = createFileRoute("/_authenticated/projects")({
 });
 
 function nameFromPrompt(p: string) {
-  const t = p.replace(/^(build|make|create)( me)?( an?)?\s*/i, "").split(/[,.]/)[0].trim();
-  return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 40) || "Untitled app";
+  const t: string | undefined = p.replace(/^(build|make|create)( me)?( an?)?\s*/i, "").split(/[,.]/)[0].trim();
+  return ((t ?? "").charAt(0).toUpperCase() + (t ?? "").slice(1)).slice(0, 40) || "Untitled app";
 }
 
 function Projects() {
@@ -40,8 +40,9 @@ function Projects() {
 
   async function create(p?: string) {
     const { data, error } = await supabase.from("projects").insert({ owner_id: user.id, name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null }).select("id").single();
-    if (error || !data) return toast.error("Could not create the app");
-    navigate({ to: "/build/$id", params: { id: data.id }, search: { prompt: p } });
+    if (error || !data) { toast.error("Could not create the app"); return; }
+    navigate({ to: "/build/$id", params: { id: data.id }, search: p ? { prompt: p } : {} });
+    return undefined;
   }
 
   useEffect(() => {
