@@ -18,6 +18,8 @@ import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as ASlugRouteImport } from './routes/a.$slug'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
+import { Route as AuthenticatedBuildIdRouteImport } from './routes/_authenticated/build.$id'
+import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +65,17 @@ const ApiGenerateRoute = ApiGenerateRouteImport.update({
   path: '/api/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedBuildIdRoute = AuthenticatedBuildIdRouteImport.update({
+  id: '/build/$id',
+  path: '/build/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDashboardIdRoute =
+  AuthenticatedDashboardIdRouteImport.update({
+    id: '/dashboard/$id',
+    path: '/dashboard/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +86,8 @@ export interface FileRoutesByFullPath {
   '/projects': typeof AuthenticatedProjectsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/build/$id': typeof AuthenticatedBuildIdRoute
+  '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,6 +98,8 @@ export interface FileRoutesByTo {
   '/projects': typeof AuthenticatedProjectsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/build/$id': typeof AuthenticatedBuildIdRoute
+  '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +112,8 @@ export interface FileRoutesById {
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/_authenticated/build/$id': typeof AuthenticatedBuildIdRoute
+  '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +126,8 @@ export interface FileRouteTypes {
     | '/projects'
     | '/a/$slug'
     | '/api/generate'
+    | '/build/$id'
+    | '/dashboard/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +138,8 @@ export interface FileRouteTypes {
     | '/projects'
     | '/a/$slug'
     | '/api/generate'
+    | '/build/$id'
+    | '/dashboard/$id'
   id:
     | '__root__'
     | '/'
@@ -128,6 +151,8 @@ export interface FileRouteTypes {
     | '/_authenticated/projects'
     | '/a/$slug'
     | '/api/generate'
+    | '/_authenticated/build/$id'
+    | '/_authenticated/dashboard/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -206,15 +231,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/build/$id': {
+      id: '/_authenticated/build/$id'
+      path: '/build/$id'
+      fullPath: '/build/$id'
+      preLoaderRoute: typeof AuthenticatedBuildIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard/$id': {
+      id: '/_authenticated/dashboard/$id'
+      path: '/dashboard/$id'
+      fullPath: '/dashboard/$id'
+      preLoaderRoute: typeof AuthenticatedDashboardIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
+  AuthenticatedBuildIdRoute: typeof AuthenticatedBuildIdRoute
+  AuthenticatedDashboardIdRoute: typeof AuthenticatedDashboardIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
+  AuthenticatedBuildIdRoute: AuthenticatedBuildIdRoute,
+  AuthenticatedDashboardIdRoute: AuthenticatedDashboardIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
