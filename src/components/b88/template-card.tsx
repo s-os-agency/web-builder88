@@ -1,5 +1,6 @@
 import { Users } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { sandboxHtml } from "@/lib/sandbox";
 
 export type TemplateRow = { id: string; name: string; description: string; category: string; price_label: string; uses: number; author_name: string; html: string };
 
@@ -7,7 +8,7 @@ export function TemplateCard({ t, action }: { t: TemplateRow; action?: React.Rea
   return (
     <div className="group overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition hover:-translate-y-1 hover:shadow-glow">
       <div className="relative h-48 overflow-hidden bg-background">
-        <iframe title={t.name} srcDoc={t.html} sandbox="allow-scripts" tabIndex={-1} className="pointer-events-none h-[200%] w-[200%] origin-top-left scale-50 border-0" />
+        <iframe title={t.name} srcDoc={sandboxHtml(t.html, `tpl_${t.id}`)} sandbox="allow-scripts" tabIndex={-1} className="pointer-events-none h-[200%] w-[200%] origin-top-left scale-50 border-0" />
         <span className="absolute right-3 top-3 rounded-full bg-background/80 px-2.5 py-1 text-xs font-semibold backdrop-blur">{t.price_label}</span>
       </div>
       <div className="p-5">
