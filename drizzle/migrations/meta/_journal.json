@@ -8,6 +8,13 @@
       "when": 1794251955523,
       "tag": "0000_build88_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795330957168,
+      "tag": "0001_real_integrations_skills_plugins_uploads",
+      "breakpoints": true
     }
   ]
 }

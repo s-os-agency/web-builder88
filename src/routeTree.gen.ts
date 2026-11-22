@@ -15,11 +15,18 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as AuthenticatedConnectionsRouteImport } from './routes/_authenticated/connections'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
+import { Route as AuthenticatedSkillsRouteImport } from './routes/_authenticated/skills'
 import { Route as ASlugRouteImport } from './routes/a.$slug'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
 import { Route as AuthenticatedBuildIdRouteImport } from './routes/_authenticated/build.$id'
 import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard.$id'
+import { Route as ApiPublicBridgeRouteImport } from './routes/api/public/bridge'
+import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
+import { Route as ApiPublicCronAutomationsRouteImport } from './routes/api/public/cron/automations'
+import { Route as ApiPublicFilesSplatRouteImport } from './routes/api/public/files.$'
+import { Route as ApiPublicOauthReturnRouteImport } from './routes/api/public/oauth/return'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,9 +57,20 @@ const TemplatesRoute = TemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedConnectionsRoute =
+  AuthenticatedConnectionsRouteImport.update({
+    id: '/connections',
+    path: '/connections',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSkillsRoute = AuthenticatedSkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ASlugRoute = ASlugRouteImport.update({
@@ -76,6 +94,32 @@ const AuthenticatedDashboardIdRoute =
     path: '/dashboard/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicBridgeRoute = ApiPublicBridgeRouteImport.update({
+  id: '/api/public/bridge',
+  path: '/api/public/bridge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicUploadRoute = ApiPublicUploadRouteImport.update({
+  id: '/api/public/upload',
+  path: '/api/public/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCronAutomationsRoute =
+  ApiPublicCronAutomationsRouteImport.update({
+    id: '/api/public/cron/automations',
+    path: '/api/public/cron/automations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicFilesSplatRoute = ApiPublicFilesSplatRouteImport.update({
+  id: '/api/public/files/$',
+  path: '/api/public/files/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOauthReturnRoute = ApiPublicOauthReturnRouteImport.update({
+  id: '/api/public/oauth/return',
+  path: '/api/public/oauth/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -83,11 +127,18 @@ export interface FileRoutesByFullPath {
   '/features': typeof FeaturesRoute
   '/pricing': typeof PricingRoute
   '/templates': typeof TemplatesRoute
+  '/connections': typeof AuthenticatedConnectionsRoute
   '/projects': typeof AuthenticatedProjectsRoute
+  '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/api/public/bridge': typeof ApiPublicBridgeRoute
+  '/api/public/upload': typeof ApiPublicUploadRoute
+  '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
+  '/api/public/files/$': typeof ApiPublicFilesSplatRoute
+  '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -95,11 +146,18 @@ export interface FileRoutesByTo {
   '/features': typeof FeaturesRoute
   '/pricing': typeof PricingRoute
   '/templates': typeof TemplatesRoute
+  '/connections': typeof AuthenticatedConnectionsRoute
   '/projects': typeof AuthenticatedProjectsRoute
+  '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/api/public/bridge': typeof ApiPublicBridgeRoute
+  '/api/public/upload': typeof ApiPublicUploadRoute
+  '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
+  '/api/public/files/$': typeof ApiPublicFilesSplatRoute
+  '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -109,11 +167,18 @@ export interface FileRoutesById {
   '/features': typeof FeaturesRoute
   '/pricing': typeof PricingRoute
   '/templates': typeof TemplatesRoute
+  '/_authenticated/connections': typeof AuthenticatedConnectionsRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
+  '/_authenticated/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
   '/_authenticated/build/$id': typeof AuthenticatedBuildIdRoute
   '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/api/public/bridge': typeof ApiPublicBridgeRoute
+  '/api/public/upload': typeof ApiPublicUploadRoute
+  '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
+  '/api/public/files/$': typeof ApiPublicFilesSplatRoute
+  '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -123,11 +188,18 @@ export interface FileRouteTypes {
     | '/features'
     | '/pricing'
     | '/templates'
+    | '/connections'
     | '/projects'
+    | '/skills'
     | '/a/$slug'
     | '/api/generate'
     | '/build/$id'
     | '/dashboard/$id'
+    | '/api/public/bridge'
+    | '/api/public/upload'
+    | '/api/public/cron/automations'
+    | '/api/public/files/$'
+    | '/api/public/oauth/return'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -135,11 +207,18 @@ export interface FileRouteTypes {
     | '/features'
     | '/pricing'
     | '/templates'
+    | '/connections'
     | '/projects'
+    | '/skills'
     | '/a/$slug'
     | '/api/generate'
     | '/build/$id'
     | '/dashboard/$id'
+    | '/api/public/bridge'
+    | '/api/public/upload'
+    | '/api/public/cron/automations'
+    | '/api/public/files/$'
+    | '/api/public/oauth/return'
   id:
     | '__root__'
     | '/'
@@ -148,11 +227,18 @@ export interface FileRouteTypes {
     | '/features'
     | '/pricing'
     | '/templates'
+    | '/_authenticated/connections'
     | '/_authenticated/projects'
+    | '/_authenticated/skills'
     | '/a/$slug'
     | '/api/generate'
     | '/_authenticated/build/$id'
     | '/_authenticated/dashboard/$id'
+    | '/api/public/bridge'
+    | '/api/public/upload'
+    | '/api/public/cron/automations'
+    | '/api/public/files/$'
+    | '/api/public/oauth/return'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -164,6 +250,11 @@ export interface RootRouteChildren {
   TemplatesRoute: typeof TemplatesRoute
   ASlugRoute: typeof ASlugRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
+  ApiPublicBridgeRoute: typeof ApiPublicBridgeRoute
+  ApiPublicUploadRoute: typeof ApiPublicUploadRoute
+  ApiPublicCronAutomationsRoute: typeof ApiPublicCronAutomationsRoute
+  ApiPublicFilesSplatRoute: typeof ApiPublicFilesSplatRoute
+  ApiPublicOauthReturnRoute: typeof ApiPublicOauthReturnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -210,11 +301,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/connections': {
+      id: '/_authenticated/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof AuthenticatedConnectionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/projects': {
       id: '/_authenticated/projects'
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof AuthenticatedProjectsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/skills': {
+      id: '/_authenticated/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof AuthenticatedSkillsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/a/$slug': {
@@ -245,17 +350,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/bridge': {
+      id: '/api/public/bridge'
+      path: '/api/public/bridge'
+      fullPath: '/api/public/bridge'
+      preLoaderRoute: typeof ApiPublicBridgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/upload': {
+      id: '/api/public/upload'
+      path: '/api/public/upload'
+      fullPath: '/api/public/upload'
+      preLoaderRoute: typeof ApiPublicUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron/automations': {
+      id: '/api/public/cron/automations'
+      path: '/api/public/cron/automations'
+      fullPath: '/api/public/cron/automations'
+      preLoaderRoute: typeof ApiPublicCronAutomationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/files/$': {
+      id: '/api/public/files/$'
+      path: '/api/public/files/$'
+      fullPath: '/api/public/files/$'
+      preLoaderRoute: typeof ApiPublicFilesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/oauth/return': {
+      id: '/api/public/oauth/return'
+      path: '/api/public/oauth/return'
+      fullPath: '/api/public/oauth/return'
+      preLoaderRoute: typeof ApiPublicOauthReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedConnectionsRoute: typeof AuthenticatedConnectionsRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
+  AuthenticatedSkillsRoute: typeof AuthenticatedSkillsRoute
   AuthenticatedBuildIdRoute: typeof AuthenticatedBuildIdRoute
   AuthenticatedDashboardIdRoute: typeof AuthenticatedDashboardIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedConnectionsRoute: AuthenticatedConnectionsRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
+  AuthenticatedSkillsRoute: AuthenticatedSkillsRoute,
   AuthenticatedBuildIdRoute: AuthenticatedBuildIdRoute,
   AuthenticatedDashboardIdRoute: AuthenticatedDashboardIdRoute,
 }
@@ -272,6 +416,11 @@ const rootRouteChildren: RootRouteChildren = {
   TemplatesRoute: TemplatesRoute,
   ASlugRoute: ASlugRoute,
   ApiGenerateRoute: ApiGenerateRoute,
+  ApiPublicBridgeRoute: ApiPublicBridgeRoute,
+  ApiPublicUploadRoute: ApiPublicUploadRoute,
+  ApiPublicCronAutomationsRoute: ApiPublicCronAutomationsRoute,
+  ApiPublicFilesSplatRoute: ApiPublicFilesSplatRoute,
+  ApiPublicOauthReturnRoute: ApiPublicOauthReturnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

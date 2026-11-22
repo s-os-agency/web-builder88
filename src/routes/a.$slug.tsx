@@ -1,11 +1,12 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { LogoMark } from "@/components/b88/logo";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
+import { attachBridge } from "@/lib/bridge.client";
 
 const getApp = createServerFn({ method: "GET" })
   .inputValidator((d: { slug: string }) => d)
@@ -56,7 +57,9 @@ export const Route = createFileRoute("/a/$slug")({
 function PublicApp() {
   const app = Route.useLoaderData();
   const { slug } = Route.useParams();
+  const frameRef = useRef<HTMLIFrameElement>(null);
   useEffect(() => listenSandboxStorage(), []);
+  useEffect(() => attachBridge({ getFrame: () => frameRef.current, target: { slug } }), [slug]);
   useEffect(() => {
     let v = localStorage.getItem("b88_vid");
     if (!v) { v = crypto.randomUUID(); localStorage.setItem("b88_vid", v); }
@@ -64,7 +67,7 @@ function PublicApp() {
   }, [slug]);
   return (
     <div className="fixed inset-0">
-      <iframe title={app.name} srcDoc={sandboxHtml(app.html ?? "", `pub_${slug}`)} sandbox="allow-scripts allow-forms allow-modals allow-popups" className="h-full w-full border-0 bg-foreground" />
+      <iframe ref={frameRef} title={app.name} srcDoc={sandboxHtml(app.html ?? "", `pub_${slug}`)} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" className="h-full w-full border-0 bg-foreground" />
       <a href="/" className="fixed bottom-4 right-4 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs font-medium shadow-card backdrop-blur">
         <LogoMark className="size-4" /> Made with Build88
       </a>

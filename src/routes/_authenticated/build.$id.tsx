@@ -1,20 +1,31 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, ArrowUp, Code2, Copy, ExternalLink, Eye, Hammer, History, Lightbulb, Monitor, Palette,
-  Rocket, Settings2, Smartphone, Square, Tablet,
+  ArrowLeft, Code2, Copy, ExternalLink, Eye, History, Monitor, Palette, Puzzle, RefreshCw,
+  Rocket, Settings2, Smartphone, Tablet, TriangleAlert, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { LogoMark } from "@/components/b88/logo";
 import { StylePanel, type AppStyle } from "@/components/b88/style-panel";
+import { Composer, type ComposerMode } from "@/components/b88/composer";
+import { ChatMessage, type Msg } from "@/components/b88/chat-message";
+import { ExtensionsPanel, useSkillLibrary, type ExtTab } from "@/components/b88/extensions-panel";
 import { extractHtml, splitReply, slugify } from "@/lib/html";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
+import { attachBridge } from "@/lib/bridge.client";
+import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/lib/commands";
+import { PLUGINS, pluginByKey, type Plugin } from "@/lib/plugins";
+import { BUILTIN_PREFIX, BUILTIN_SKILLS } from "@/lib/skills";
+import type { ChatAttachment } from "@/lib/uploads";
 
 export const Route = createFileRoute("/_authenticated/build/$id")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
@@ -32,13 +43,29 @@ export const Route = createFileRoute("/_authenticated/build/$id")({
   component: Builder,
 });
 
-type Msg = { id: string; role: string; content: string; mode: string; suggestions: string[] };
-type Mode = "build" | "discuss";
 const DEVICES = { desktop: "100%", tablet: "820px", phone: "390px" } as const;
+
+type RunOpts = {
+  prompt: string;
+  mode: "build" | "discuss";
+  /** What the chat shows for the user message (defaults to the prompt). */
+  display?: string;
+  /** Saved message type: plan replies get a "Build this plan" button. */
+  kind?: "plan";
+  attachments?: ChatAttachment[];
+  skillRefs?: string[];
+  errors?: string[];
+  styleOverride?: AppStyle;
+  /** Goal steps don't add a user bubble. */
+  silentUser?: boolean;
+  noSuggestions?: boolean;
+  label?: string;
+};
 
 function Builder() {
   const { id } = Route.useParams();
   const { prompt: initialPrompt } = Route.useSearch();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: project, refetch } = useQuery({
     queryKey: ["project", id],
@@ -50,13 +77,15 @@ function Builder() {
   });
   const { data: savedMsgs } = useQuery({
     queryKey: ["messages", id],
-    queryFn: async () => (await supabase.from("chat_messages").select("id,role,content,mode,suggestions").eq("project_id", id).order("created_at")).data ?? [],
+    queryFn: async () => (await supabase.from("chat_messages").select("id,role,content,mode,suggestions,attachments").eq("project_id", id).order("created_at")).data ?? [],
   });
+  const { data: lib } = useSkillLibrary();
 
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
-  const [mode, setMode] = useState<Mode>("build");
+  const [mode, setMode] = useState<ComposerMode>("build");
   const [streaming, setStreaming] = useState<string | null>(null);
+  const [streamLabel, setStreamLabel] = useState<string | null>(null);
   const [html, setHtml] = useState<string | null>(null);
   const [view, setView] = useState<"preview" | "code">("preview");
   const [device, setDevice] = useState<keyof typeof DEVICES>("desktop");
@@ -64,36 +93,69 @@ function Builder() {
   const [styleOpen, setStyleOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [extOpen, setExtOpen] = useState(false);
+  const [extTab, setExtTab] = useState<ExtTab>("plugins");
+  const [clearOpen, setClearOpen] = useState(false);
+  const [goalRunningId, setGoalRunningId] = useState<string | null>(null);
+  const [runtimeErrors, setRuntimeErrors] = useState<string[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
   const [name, setName] = useState("");
   const abortRef = useRef<AbortController | null>(null);
+  const goalStop = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const htmlRef = useRef<string | null>(null);
+  const messagesRef = useRef<Msg[]>([]);
+  const noticeRef = useRef<Map<string, number>>(new Map());
   const autoSent = useRef(false);
 
+  useEffect(() => { htmlRef.current = html; setRuntimeErrors([]); }, [html, reloadKey]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => listenSandboxStorage(), []);
-  useEffect(() => { if (savedMsgs) setMessages(savedMsgs.map((m) => ({ ...m, suggestions: (m.suggestions as string[]) ?? [] }))); }, [savedMsgs]);
+  useEffect(() => attachBridge({
+    getFrame: () => frameRef.current,
+    target: { projectId: id },
+    onRuntimeError: (m) => setRuntimeErrors((p) => (p.includes(m) ? p : [...p, m].slice(-20))),
+    onCall: (action, ok, err) => {
+      if (ok || !err) return;
+      const last = noticeRef.current.get(err) ?? 0;
+      if (Date.now() - last < 15000) return;
+      noticeRef.current.set(err, Date.now());
+      toast.warning(`Your app's ${action.split(".")[0]} request failed`, { description: err });
+    },
+  }), [id]);
+  useEffect(() => {
+    if (savedMsgs) setMessages(savedMsgs.map((m) => ({ ...m, suggestions: (m.suggestions as string[]) ?? [], attachments: (m.attachments as unknown as ChatAttachment[]) ?? [] })));
+  }, [savedMsgs]);
   useEffect(() => { if (project) { setHtml(project.html); setName(project.name); } }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, streaming]);
   useEffect(() => {
     if (initialPrompt && project && savedMsgs && savedMsgs.length === 0 && !autoSent.current) {
       autoSent.current = true;
-      send(initialPrompt, "build");
+      void runAI({ prompt: initialPrompt, mode: "build" });
     }
   }, [initialPrompt, project, savedMsgs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const style = (project?.style ?? {}) as AppStyle;
+  const busy = streaming !== null || goalRunningId !== null;
 
-  async function send(text: string, m: Mode = mode, styleOverride?: AppStyle) {
-    if (!text.trim() || streaming !== null || !project) return;
-    setInput("");
-    const userMsg: Msg = { id: crypto.randomUUID(), role: "user", content: text, mode: m, suggestions: [] };
-    const history = messages.map((x) => ({ role: x.role as "user" | "assistant", content: x.content }));
-    setMessages((p) => [...p, userMsg]);
-    setStreaming("");
-    setMobileTab("chat");
-    const { error: e1 } = await supabase.from("chat_messages").insert({ project_id: id, role: "user", content: text, mode: m });
-    if (e1) toast.error("Couldn't save your message");
+  const skillIndex = useMemo(() => {
+    const out: { cmd: string; ref: string; title: string }[] = BUILTIN_SKILLS.map((s) => ({ cmd: s.key, ref: `${BUILTIN_PREFIX}${s.key}`, title: s.title }));
+    for (const s of [...(lib?.mine ?? []), ...(lib?.community ?? [])]) if (!out.some((x) => x.cmd === s.name)) out.push({ cmd: s.name, ref: s.id, title: s.title });
+    return out;
+  }, [lib]);
 
+  const menuExtras = useMemo<MenuItem[]>(() => [
+    ...skillIndex.map((s) => ({ insert: `/skill:${s.cmd} `, label: `/skill:${s.cmd}`, hint: "<request>", description: `Use “${s.title}”`, group: "Skills" })),
+    ...PLUGINS.map((p) => ({ insert: `/plugin:${p.key}`, label: `/plugin:${p.key}`, description: `Add ${p.name}`, group: "Plugins" })),
+  ], [skillIndex]);
+
+  function addLocal(m: Omit<Msg, "id" | "suggestions" | "attachments"> & Partial<Msg>) {
+    setMessages((p) => [...p, { id: crypto.randomUUID(), suggestions: [], attachments: [], ...m }]);
+  }
+
+  async function generate(body: Record<string, unknown>, onText: (t: string) => void): Promise<string> {
     const { data: sess } = await supabase.auth.getSession();
     const ac = new AbortController();
     abortRef.current = ac;
@@ -103,16 +165,16 @@ function Builder() {
         method: "POST",
         signal: ac.signal,
         headers: { "content-type": "application/json", authorization: `Bearer ${sess.session?.access_token ?? ""}` },
-        body: JSON.stringify({ projectId: id, mode: m, prompt: text, history, currentHtml: html, style: styleOverride ?? style }),
+        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, ...body }),
       });
-      if (!res.ok || !res.body) throw new Error(await res.text());
+      if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong");
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         full += dec.decode(value, { stream: true });
-        setStreaming(full);
+        onText(full);
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError") toast.error((err as Error).message || "Something went wrong");
@@ -120,26 +182,205 @@ function Builder() {
     abortRef.current = null;
     const errMatch = full.match(/\[\[ERROR:(.*?)\]\]/);
     if (errMatch) { toast.error(errMatch[1]); full = full.replace(errMatch[0], ""); }
+    return full;
+  }
 
-    const newHtml = m === "build" ? extractHtml(full) : null;
+  async function runAI(o: RunOpts): Promise<{ built: boolean; replied: boolean }> {
+    if (!project) return { built: false, replied: false };
+    const history = messagesRef.current
+      .filter((x) => x.mode !== "goal" && x.mode !== "help")
+      .map((x) => ({ role: x.role as "user" | "assistant", content: x.content }));
+    const atts = o.attachments ?? [];
+    if (!o.silentUser) {
+      const shown = o.display ?? o.prompt;
+      addLocal({ role: "user", content: shown, mode: o.mode, attachments: atts });
+      const { error } = await supabase.from("chat_messages").insert({ project_id: id, role: "user", content: shown, mode: o.mode, attachments: atts.map(({ text: _t, ...a }) => a) as never });
+      if (error) toast.error("Couldn't save your message");
+    }
+    setStreaming("");
+    setStreamLabel(o.label ?? null);
+    setMobileTab("chat");
+    const full = await generate({
+      mode: o.mode, prompt: o.prompt, history,
+      style: o.styleOverride ?? style,
+      attachments: atts,
+      skillRefs: o.skillRefs ?? [],
+      errors: o.errors ?? [],
+    }, setStreaming);
+
+    const newHtml = o.mode === "build" ? extractHtml(full) : null;
     const { message, suggestions } = splitReply(full);
-    const content = message || (newHtml ? "Your app is ready. Take a look!" : full ? full : "No response.");
+    const content = message || (newHtml ? "Your app is ready. Take a look!" : full || "No response.");
+    let built = false;
     if (newHtml && /<\/html>/i.test(newHtml)) {
+      built = true;
       setHtml(newHtml);
+      htmlRef.current = newHtml;
       setMobileTab("preview");
       await supabase.from("projects").update({ html: newHtml, updated_at: new Date().toISOString() }).eq("id", id);
-      await supabase.from("project_versions").insert({ project_id: id, html: newHtml, prompt: text });
+      await supabase.from("project_versions").insert({ project_id: id, html: newHtml, prompt: (o.display ?? o.prompt).slice(0, 500) });
       qc.invalidateQueries({ queryKey: ["versions", id] });
     } else if (newHtml) {
       toast.error("The build was cut short. Try again or ask for a smaller change.");
     }
+    const sugg = o.noSuggestions ? [] : suggestions;
     if (full) {
-      const { error: e2 } = await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content, mode: m, suggestions });
-      if (e2) toast.error("Couldn't save the reply");
-      setMessages((p) => [...p, { id: crypto.randomUUID(), role: "assistant", content, mode: m, suggestions }]);
+      const savedMode = o.kind ?? o.mode;
+      const { error } = await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content, mode: savedMode, suggestions: sugg });
+      if (error) toast.error("Couldn't save the reply");
+      addLocal({ role: "assistant", content, mode: savedMode, suggestions: sugg });
     }
     setStreaming(null);
+    setStreamLabel(null);
     setTimeout(() => taRef.current?.focus(), 50);
+    return { built, replied: !!full };
+  }
+
+  async function saveGoal(rowId: string, g: GoalState) {
+    const content = JSON.stringify(g);
+    setMessages((p) => p.map((m) => (m.id === rowId ? { ...m, content } : m)));
+    await supabase.from("chat_messages").update({ content }).eq("id", rowId);
+  }
+
+  async function runGoal(objective: string, attachments: ChatAttachment[] = []) {
+    if (!project || busy) return;
+    goalStop.current = false;
+    addLocal({ role: "user", content: objective, mode: "goal", attachments });
+    await supabase.from("chat_messages").insert({ project_id: id, role: "user", content: objective, mode: "goal", attachments: attachments.map(({ text: _t, ...a }) => a) as never });
+    setStreaming("");
+    setStreamLabel("Planning your goal…");
+    const planText = await generate({ mode: "goal", prompt: objective, attachments }, () => undefined);
+    setStreaming(null);
+    setStreamLabel(null);
+    const plan = parseGoalPlan(planText);
+    if (!plan) {
+      if (planText) {
+        const msg = "I couldn't turn that into a step-by-step plan. Try describing the end result in a sentence or two.";
+        addLocal({ role: "assistant", content: msg, mode: "build" });
+        await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content: msg, mode: "build" });
+      }
+      return;
+    }
+    const goal: GoalState = { objective, summary: plan.summary, steps: plan.steps.map((s) => ({ ...s, status: "pending" })), finished: false };
+    const { data: row, error } = await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content: JSON.stringify(goal), mode: "goal" }).select("id").single();
+    if (error || !row) { toast.error("Couldn't start the goal"); return; }
+    setMessages((p) => [...p, { id: row.id, role: "assistant", content: JSON.stringify(goal), mode: "goal", suggestions: [], attachments: [] }]);
+    setGoalRunningId(row.id);
+    const n = goal.steps.length;
+    for (let i = 0; i < n; i++) {
+      const step = goal.steps[i]!;
+      if (goalStop.current) { goal.steps.slice(i).forEach((s) => (s.status = "stopped")); break; }
+      step.status = "running";
+      await saveGoal(row.id, goal);
+      const done = goal.steps.slice(0, i).map((s, j) => `${j + 1}. ${s.title}`).join("\n");
+      const r = await runAI({
+        mode: "build",
+        silentUser: true,
+        noSuggestions: i < n - 1,
+        label: `Step ${i + 1} of ${n} · ${step.title}`,
+        ...(i === 0 && attachments.length ? { attachments } : {}),
+        prompt: `OVERALL GOAL: ${objective}\n${done ? `ALREADY BUILT:\n${done}\n` : ""}NOW BUILD STEP ${i + 1} OF ${n} — ${step.title}:\n${step.prompt}\nKeep everything from earlier steps working.`,
+      });
+      if (goalStop.current && !r.built) { goal.steps.slice(i).forEach((s) => (s.status = "stopped")); break; }
+      step.status = r.built ? "done" : "failed";
+      if (!r.built) break;
+    }
+    goal.finished = true;
+    await saveGoal(row.id, goal);
+    setGoalRunningId(null);
+    if (goal.steps.every((s) => s.status === "done")) toast.success("Goal complete!");
+  }
+
+  async function restore(h: string, note: string) {
+    setHtml(h);
+    htmlRef.current = h;
+    await supabase.from("projects").update({ html: h }).eq("id", id);
+    await supabase.from("project_versions").insert({ project_id: id, html: h, prompt: note });
+    qc.invalidateQueries({ queryKey: ["versions", id] });
+  }
+
+  async function undo() {
+    const { data } = await supabase.from("project_versions").select("html").eq("project_id", id).order("created_at", { ascending: false }).limit(2);
+    if (!data || data.length < 2) { toast.info("There's no earlier version to go back to."); return; }
+    await restore(data[1]!.html, "Undid the last change");
+    toast.success("Went back to the previous version");
+  }
+
+  async function enablePlugin(p: Plugin) {
+    const current = project?.plugins ?? [];
+    if (!current.includes(p.key)) {
+      await supabase.from("projects").update({ plugins: [...current, p.key] }).eq("id", id);
+      await refetch();
+    }
+  }
+
+  async function addPlugin(p: Plugin, details = "") {
+    await enablePlugin(p);
+    setExtOpen(false);
+    if (p.connector) {
+      toast.info(`Remember to finish ${p.name} setup`, { description: "Connect the account and pick where data goes in the dashboard.", action: { label: "Set up", onClick: () => navigate({ to: "/dashboard/$id", params: { id }, search: { tab: "integrations" } }) } });
+    }
+    await runAI({ mode: "build", display: `/plugin:${p.key}${details ? ` ${details}` : ""}`, prompt: `Add the ${p.name} plugin to the app and use it where it clearly helps users (${p.description}).${details ? ` Details: ${details}` : ""}` });
+  }
+
+  async function handleSubmit(text: string, attachments: ChatAttachment[]) {
+    if (busy || !project) return;
+    const parsed = parseCommand(text);
+    if (!parsed) {
+      setInput("");
+      if (mode === "goal") return runGoal(text, attachments);
+      void runAI({ prompt: text, mode, attachments });
+      return;
+    }
+    if (parsed.kind === "unknown") { toast.error(`Unknown command ${parsed.raw}`, { description: "Type /help to see every command." }); return; }
+    const { name: cmd, param, arg } = parsed;
+    const needArg = (example: string) => { setInput(`/${cmd}${param ? `:${param}` : ""} `); toast.info(`Add what you want after /${cmd}`, { description: example }); };
+    setInput("");
+    switch (cmd) {
+      case "goal": return arg ? runGoal(arg, attachments) : needArg("e.g. /goal a booking site with payments and email reminders");
+      case "plan": return arg ? void runAI({ mode: "discuss", kind: "plan", display: text, attachments, prompt: `Create a clear, numbered, step-by-step build plan for: ${arg}\nKeep each step one or two lines. Mention which plugins (cloud database, uploads, Slack, Google Sheets, Gmail, Calendar…) would help.` }) : needArg("e.g. /plan a CRM for my bakery");
+      case "build": return arg ? void runAI({ mode: "build", prompt: arg, display: text, attachments }) : needArg("e.g. /build add a dark mode toggle");
+      case "discuss": return arg ? void runAI({ mode: "discuss", prompt: arg, display: text, attachments }) : needArg("e.g. /discuss how should pricing work?");
+      case "fix": {
+        const errs = runtimeErrors;
+        setRuntimeErrors([]);
+        return void runAI({
+          mode: "build", display: text, attachments, errors: errs,
+          prompt: arg ? `Fix this problem: ${arg}` : errs.length ? "Fix every runtime error listed and make sure all interactions still work." : "Review the app carefully for bugs, broken buttons, console errors and mobile layout issues, then fix them.",
+        });
+      }
+      case "skill": {
+        if (!param) { setExtTab("skills"); setExtOpen(true); return; }
+        const s = skillIndex.find((x) => x.cmd === param);
+        if (!s) { toast.error(`No skill called “${param}”`, { description: "Open Skills & plugins to see what's available." }); return; }
+        if (!arg) return needArg(`e.g. /skill:${param} redesign the sign-up form`);
+        return void runAI({ mode: mode === "discuss" ? "discuss" : "build", prompt: arg, display: text, attachments, skillRefs: [s.ref] });
+      }
+      case "plugin": {
+        if (!param) { setExtTab("plugins"); setExtOpen(true); return; }
+        const p = pluginByKey(param);
+        if (!p) { toast.error(`No plugin called “${param}”`); return; }
+        return void addPlugin(p, arg);
+      }
+      case "undo": return void undo();
+      case "history": return setHistoryOpen(true);
+      case "style": return setStyleOpen(true);
+      case "publish": return html ? setPublishOpen(true) : void toast.info("Build something first, then publish it.");
+      case "code": setView("code"); setMobileTab("preview"); return;
+      case "preview": setView("preview"); setMobileTab("preview"); return;
+      case "connect": return void navigate({ to: "/dashboard/$id", params: { id }, search: { tab: "integrations" } });
+      case "extensions": setExtTab("plugins"); setExtOpen(true); return;
+      case "clear": return setClearOpen(true);
+      case "help": addLocal({ role: "assistant", content: "", mode: "help" }); return;
+    }
+  }
+
+  async function clearChat() {
+    const { error } = await supabase.from("chat_messages").delete().eq("project_id", id);
+    if (error) { toast.error("Couldn't clear the chat"); return; }
+    setMessages([]);
+    qc.invalidateQueries({ queryKey: ["messages", id] });
+    toast.success("Chat cleared — your app and versions are untouched");
   }
 
   async function saveStyle(s: AppStyle) {
@@ -157,13 +398,14 @@ function Builder() {
 
   const live = project?.published && project.visibility === "public";
   const streamInfo = streaming !== null ? describeStream(streaming) : null;
+  const extCount = (project?.plugins.length ?? 0) + (project?.skills.length ?? 0);
 
   return (
     <div className="flex h-dvh flex-col bg-background">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
         <Link to="/projects" aria-label="Back" className="rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground"><ArrowLeft className="size-4" /></Link>
         <LogoMark className="size-6" />
-        <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} aria-label="App name" className="w-32 truncate rounded-md bg-transparent px-2 py-1 font-display font-semibold outline-none hover:bg-surface focus:bg-surface sm:w-56" />
+        <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} aria-label="App name" className="w-28 truncate rounded-md bg-transparent px-2 py-1 font-display font-semibold outline-none hover:bg-surface focus:bg-surface sm:w-56" />
         <div className="ml-auto flex items-center gap-1">
           <div className="mr-2 hidden items-center rounded-full border border-border p-0.5 lg:flex">
             {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {
@@ -175,9 +417,13 @@ function Builder() {
             <button onClick={() => setView("preview")} className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs ${view === "preview" ? "bg-surface-2" : "text-muted-foreground"}`}><Eye className="size-3.5" />Preview</button>
             <button onClick={() => setView("code")} className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs ${view === "code" ? "bg-surface-2" : "text-muted-foreground"}`}><Code2 className="size-3.5" />Code</button>
           </div>
+          <button onClick={() => { setExtTab("plugins"); setExtOpen(true); }} aria-label="Skills and plugins" title="Skills & plugins" className="relative rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground">
+            <Puzzle className="size-4" />
+            {extCount > 0 && <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">{extCount}</span>}
+          </button>
           <IconBtn label="Style" onClick={() => setStyleOpen(true)}><Palette /></IconBtn>
           <IconBtn label="History" onClick={() => setHistoryOpen(true)}><History /></IconBtn>
-          <Link to="/dashboard/$id" params={{ id }} aria-label="Dashboard" className="rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground"><Settings2 className="size-4" /></Link>
+          <Link to="/dashboard/$id" params={{ id }} search={{}} aria-label="Dashboard" className="rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground"><Settings2 className="size-4" /></Link>
           <Button variant="hero" size="sm" className="ml-1" onClick={() => setPublishOpen(true)} disabled={!html}>
             <Rocket /> {live ? "Live" : "Publish"}
           </Button>
@@ -191,49 +437,43 @@ function Builder() {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <aside className={`${mobileTab === "chat" ? "flex" : "hidden"} w-full flex-col border-r border-border md:flex md:w-[400px] md:shrink-0`}>
+        <aside className={`${mobileTab === "chat" ? "flex" : "hidden"} w-full flex-col border-r border-border md:flex md:w-[420px] md:shrink-0`}>
           <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-4">
             {messages.length === 0 && streaming === null && (
               <div className="mt-10 text-center">
                 <LogoMark className="mx-auto size-10" />
                 <h2 className="mt-4 text-xl font-semibold">Describe your app</h2>
-                <p className="mt-2 text-sm text-muted-foreground">Who is it for, what should it do, how should it feel?</p>
+                <p className="mt-2 text-sm text-muted-foreground">Who is it for, what should it do, how should it feel? Type <span className="font-mono text-primary">/</span> for commands.</p>
                 <div className="mt-6 space-y-2">
-                  {["A booking app for a dog groomer with a calendar and reminders", "A personal finance tracker with monthly charts", "A team wiki with search and categories"].map((s) => (
-                    <button key={s} onClick={() => send(s, "build")} className="block w-full rounded-xl border border-border px-4 py-3 text-left text-sm text-muted-foreground transition hover:border-primary hover:text-foreground">{s}</button>
+                  {[
+                    ["A booking app for a dog groomer with a calendar and reminders", "build"],
+                    ["/goal A client portal where customers upload files and I get a Slack alert", "cmd"],
+                    ["/plan A team wiki with search and categories", "cmd"],
+                  ].map(([s, k]) => (
+                    <button key={s} onClick={() => (k === "cmd" ? handleSubmit(s!, []) : runAI({ prompt: s!, mode: "build" }))} className="block w-full rounded-xl border border-border px-4 py-3 text-left text-sm text-muted-foreground transition hover:border-primary hover:text-foreground">{s}</button>
                   ))}
                 </div>
               </div>
             )}
             {messages.map((m, i) => (
-              <div key={m.id}>
-                {m.role === "user" ? (
-                  <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm text-primary-foreground">{m.content}</div>
-                ) : (
-                  <div className="flex gap-3">
-                    <LogoMark className="mt-0.5 size-6 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      {m.mode === "discuss" && <span className="mb-1 inline-block rounded bg-surface-2 px-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">Discuss</span>}
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">{m.content}</div>
-                      {i === messages.length - 1 && m.suggestions.length > 0 && streaming === null && (
-                        <div className="mt-3 flex flex-col gap-1.5">
-                          {m.suggestions.map((s) => (
-                            <button key={s} onClick={() => send(s, "build")} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-xs text-muted-foreground transition hover:border-primary hover:text-foreground">
-                              <Hammer className="size-3 shrink-0 text-primary" />{s}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <ChatMessage
+                key={m.id}
+                m={m}
+                last={i === messages.length - 1}
+                busy={busy}
+                goalRunning={goalRunningId === m.id}
+                onSuggestion={(s) => void runAI({ prompt: s, mode: "build" })}
+                onBuildPlan={(plan) => void runGoal(`Build this plan:\n${plan}`)}
+                onStopGoal={() => { goalStop.current = true; abortRef.current?.abort(); }}
+                onCommand={(c) => { setInput(c); taRef.current?.focus(); }}
+              />
             ))}
             {streamInfo && (
               <div className="flex gap-3">
                 <LogoMark className="mt-0.5 size-6 shrink-0 animate-pulse" />
                 <div className="min-w-0 flex-1 text-sm">
-                  {streamInfo.text ? <div className="whitespace-pre-wrap leading-relaxed">{streamInfo.text}</div> : <span className="text-muted-foreground">Thinking…</span>}
+                  {streamLabel && <p className="mb-1 text-xs font-medium text-primary">{streamLabel}</p>}
+                  {streamLabel === "Planning your goal…" ? <span className="text-muted-foreground">Breaking it into steps…</span> : streamInfo.text ? <div className="whitespace-pre-wrap leading-relaxed">{streamInfo.text}</div> : <span className="text-muted-foreground">Thinking…</span>}
                   {streamInfo.coding && (
                     <div className="mt-3 rounded-xl border border-border bg-surface p-3">
                       <div className="flex items-center gap-2 text-xs text-primary"><span className="size-2 animate-ping rounded-full bg-primary" /> Writing your app · {streamInfo.lines} lines</div>
@@ -245,29 +485,26 @@ function Builder() {
             )}
           </div>
           <div className="border-t border-border p-3">
-            <div className="rounded-2xl border border-border bg-surface p-2 focus-within:border-primary/60">
-              <textarea
-                ref={taRef}
-                autoFocus
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-                rows={2}
-                placeholder={mode === "build" ? "Ask Build88 to build or change something…" : "Brainstorm ideas, ask questions…"}
-                className="w-full resize-none bg-transparent px-2 py-1 text-sm outline-none placeholder:text-muted-foreground"
-              />
-              <div className="flex items-center justify-between">
-                <div className="flex rounded-full bg-background p-0.5 text-xs">
-                  <button onClick={() => setMode("build")} className={`flex items-center gap-1 rounded-full px-3 py-1 ${mode === "build" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}><Hammer className="size-3" />Build</button>
-                  <button onClick={() => setMode("discuss")} className={`flex items-center gap-1 rounded-full px-3 py-1 ${mode === "discuss" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}><Lightbulb className="size-3" />Discuss</button>
-                </div>
-                {streaming !== null ? (
-                  <button onClick={() => abortRef.current?.abort()} aria-label="Stop" className="flex size-8 items-center justify-center rounded-full bg-surface-2"><Square className="size-3.5" /></button>
-                ) : (
-                  <button onClick={() => send(input)} disabled={!input.trim()} aria-label="Send" className="flex size-8 items-center justify-center rounded-full bg-gradient-primary text-primary-foreground disabled:opacity-40"><ArrowUp className="size-4" /></button>
-                )}
+            {runtimeErrors.length > 0 && !busy && (
+              <div className="mb-2 flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+                <TriangleAlert className="size-3.5 shrink-0 text-warning" />
+                <span className="min-w-0 flex-1 truncate" title={runtimeErrors.join("\n")}>{runtimeErrors.length} error{runtimeErrors.length > 1 ? "s" : ""} in the preview: {runtimeErrors[0]}</span>
+                <button onClick={() => handleSubmit("/fix", [])} className="shrink-0 font-medium text-primary">Fix with AI</button>
+                <button onClick={() => setRuntimeErrors([])} aria-label="Dismiss errors" className="shrink-0 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>
               </div>
-            </div>
+            )}
+            <Composer
+              projectId={id}
+              value={input}
+              onChange={setInput}
+              mode={mode}
+              onModeChange={setMode}
+              busy={busy}
+              onStop={() => { goalStop.current = true; abortRef.current?.abort(); }}
+              onSubmit={(t, a) => void handleSubmit(t, a)}
+              menuExtras={menuExtras}
+              textareaRef={taRef}
+            />
           </div>
         </aside>
 
@@ -275,17 +512,18 @@ function Builder() {
           {view === "code" && html ? (
             <pre className="flex-1 overflow-auto p-5 font-mono text-xs leading-5 text-muted-foreground">{html}</pre>
           ) : html ? (
-            <div className="flex flex-1 justify-center overflow-auto p-0 lg:p-4">
+            <div className="relative flex flex-1 justify-center overflow-auto p-0 lg:p-4">
+              <button onClick={() => setReloadKey((k) => k + 1)} aria-label="Reload preview" title="Reload preview" className="absolute right-3 top-3 z-10 rounded-full border border-border bg-background/90 p-1.5 text-muted-foreground shadow-card backdrop-blur hover:text-foreground lg:right-6 lg:top-6"><RefreshCw className="size-3.5" /></button>
               <div className="h-full overflow-hidden bg-foreground transition-all lg:rounded-xl lg:border lg:border-border lg:shadow-card" style={{ width: DEVICES[device], maxWidth: "100%" }}>
-                <iframe key={html.length} title="App preview" srcDoc={sandboxHtml(html, id)} sandbox="allow-scripts allow-forms allow-modals allow-popups" className="h-full w-full border-0" />
+                <iframe ref={frameRef} key={`${html.length}-${reloadKey}`} title="App preview" srcDoc={sandboxHtml(html, id)} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" className="h-full w-full border-0" />
               </div>
             </div>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center bg-ocean p-8 text-center">
-              {streaming !== null ? (
+              {busy ? (
                 <>
                   <div className="size-16 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                  <p className="mt-6 font-display text-xl font-semibold">Building your app…</p>
+                  <p className="mt-6 font-display text-xl font-semibold">{streamLabel ?? "Building your app…"}</p>
                   <p className="mt-2 text-sm text-muted-foreground">Designing screens, data and logic. Usually under a minute.</p>
                 </>
               ) : (
@@ -300,6 +538,13 @@ function Builder() {
         </section>
       </div>
 
+      <Sheet open={extOpen} onOpenChange={setExtOpen}>
+        <SheetContent className="overflow-y-auto sm:max-w-md">
+          <SheetHeader><SheetTitle>Skills & plugins</SheetTitle></SheetHeader>
+          {project && <ExtensionsPanel project={project} tab={extTab} onTab={setExtTab} onChange={() => { void refetch(); qc.invalidateQueries({ queryKey: ["project-integrations", id] }); }} onAddPlugin={(p) => void addPlugin(p)} />}
+        </SheetContent>
+      </Sheet>
+
       <Sheet open={styleOpen} onOpenChange={setStyleOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader><SheetTitle>Design your app</SheetTitle></SheetHeader>
@@ -307,9 +552,10 @@ function Builder() {
             {project && (
               <StylePanel
                 key={JSON.stringify(style)}
+                projectId={id}
                 value={style}
                 onSave={saveStyle}
-                onApply={async (s) => { await saveStyle(s); setStyleOpen(false); send("Restyle the app using my updated style settings (colors, font, layout and reference image). Keep all functionality.", "build", s); }}
+                onApply={async (s) => { await saveStyle(s); setStyleOpen(false); void runAI({ prompt: "Restyle the app using my updated style settings (colors, font, layout and reference image). Keep all functionality.", mode: "build", styleOverride: s }); }}
               />
             )}
           </div>
@@ -319,16 +565,22 @@ function Builder() {
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader><SheetTitle>Version history</SheetTitle></SheetHeader>
-          <Versions projectId={id} onRestore={async (h) => {
-            setHtml(h);
-            await supabase.from("projects").update({ html: h }).eq("id", id);
-            await supabase.from("project_versions").insert({ project_id: id, html: h, prompt: "Restored an earlier version" });
-            qc.invalidateQueries({ queryKey: ["versions", id] });
-            setHistoryOpen(false);
-            toast.success("Version restored");
-          }} />
+          <Versions projectId={id} onRestore={async (h) => { await restore(h, "Restored an earlier version"); setHistoryOpen(false); toast.success("Version restored"); }} />
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={clearOpen} onOpenChange={setClearOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear the chat?</AlertDialogTitle>
+            <AlertDialogDescription>Every message in this conversation is removed. Your app, its versions and its data stay exactly as they are.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void clearChat()}>Clear chat</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {project && <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} project={project} onChange={refetch} />}
     </div>
@@ -341,7 +593,7 @@ function describeStream(s: string) {
   const code = s.slice(idx);
   const lines = code.split("\n");
   const after = s.slice(idx).match(/```html[\s\S]*?```([\s\S]*)$/);
-  return { text: (s.slice(0, idx) + (after ? "" : "")).trim(), coding: !after, lines: lines.length, tail: lines.slice(-6).join("\n") };
+  return { text: s.slice(0, idx).trim(), coding: !after, lines: lines.length, tail: lines.slice(-6).join("\n") };
 }
 
 function IconBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {

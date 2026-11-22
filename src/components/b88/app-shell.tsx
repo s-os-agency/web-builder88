@@ -22,6 +22,8 @@ export function AppTopBar({ children }: { children?: React.ReactNode }) {
         <nav className="ml-4 hidden gap-1 text-sm sm:flex">
           <Link to="/projects" className="rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground" activeProps={{ className: "bg-surface text-foreground" }}>My apps</Link>
           <Link to="/templates" className="rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground">Templates</Link>
+          <Link to="/skills" className="rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground" activeProps={{ className: "bg-surface text-foreground" }}>Skills</Link>
+          <Link to="/connections" className="rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground" activeProps={{ className: "bg-surface text-foreground" }}>Connections</Link>
         </nav>
         <div className="ml-auto flex items-center gap-3">
           {children}

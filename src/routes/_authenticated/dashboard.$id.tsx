@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, Users, Shield, Globe, Plug, Workflow, LayoutTemplate, Hammer, Trash2, Play, Wand2 } from "lucide-react";
+import { Activity, BarChart3, Database, FolderOpen, Users, Shield, Globe, Plug, Workflow, LayoutTemplate, Hammer, Trash2, Wand2 } from "lucide-react";
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +12,15 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { getInsights } from "@/lib/insights.functions";
 import { slugify } from "@/lib/html";
+import { ActivityPanel, IntegrationsPanel } from "@/components/b88/integrations-panel";
+import { AutomationsPanel } from "@/components/b88/automations-panel";
+import { DataPanel, FilesPanel } from "@/components/b88/data-panel";
+
+const TAB_KEYS = ["analytics", "team", "access", "domain", "integrations", "automations", "data", "files", "activity", "template"] as const;
+type Tab = (typeof TAB_KEYS)[number];
 
 export const Route = createFileRoute("/_authenticated/dashboard/$id")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TAB_KEYS.includes(s["tab"] as Tab) ? { tab: s["tab"] as Tab } : {}),
   head: () => ({
     meta: [
       { title: "App dashboard — Build88" },
@@ -28,26 +35,31 @@ export const Route = createFileRoute("/_authenticated/dashboard/$id")({
   component: Dashboard,
 });
 
-const TABS = [
+const TABS: { k: Tab; l: string; i: typeof BarChart3 }[] = [
   { k: "analytics", l: "Analytics", i: BarChart3 },
   { k: "team", l: "Team", i: Users },
   { k: "access", l: "Access", i: Shield },
   { k: "domain", l: "Domain", i: Globe },
   { k: "integrations", l: "Integrations", i: Plug },
   { k: "automations", l: "Automations", i: Workflow },
+  { k: "data", l: "Data", i: Database },
+  { k: "files", l: "Files", i: FolderOpen },
+  { k: "activity", l: "Activity", i: Activity },
   { k: "template", l: "Template", i: LayoutTemplate },
-] as const;
-type Tab = (typeof TABS)[number]["k"];
+];
 
 function Dashboard() {
   const { id } = Route.useParams();
-  const [tab, setTab] = useState<Tab>("analytics");
+  const { tab = "analytics" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const setTab = (t: Tab) => navigate({ search: { tab: t }, replace: true });
   const { data: project, refetch } = useQuery({
     queryKey: ["project", id],
     queryFn: async () => (await supabase.from("projects").select("*").eq("id", id).single()).data,
   });
   const { data: role } = useQuery({ queryKey: ["role", id], queryFn: async () => (await supabase.rpc("project_role", { _pid: id })).data });
   if (!project) return <div className="min-h-screen"><AppTopBar /></div>;
+  const canEdit = role === "owner" || role === "editor";
   const live = project.published && project.visibility === "public";
   return (
     <div className="min-h-screen">
@@ -74,8 +86,11 @@ function Dashboard() {
             {tab === "team" && <Team id={id} isOwner={role === "owner"} />}
             {tab === "access" && <Access project={project} onChange={refetch} />}
             {tab === "domain" && <Domain project={project} onChange={refetch} />}
-            {tab === "integrations" && <Integrations id={id} />}
-            {tab === "automations" && <Automations id={id} />}
+            {tab === "integrations" && <IntegrationsPanel projectId={id} projectName={project.name} canEdit={canEdit} />}
+            {tab === "automations" && <AutomationsPanel projectId={id} canEdit={canEdit} />}
+            {tab === "data" && <DataPanel projectId={id} canEdit={canEdit} />}
+            {tab === "files" && <FilesPanel projectId={id} canEdit={canEdit} />}
+            {tab === "activity" && <ActivityPanel projectId={id} />}
             {tab === "template" && <PublishTemplate project={project} />}
           </div>
         </div>
@@ -224,90 +239,6 @@ function Domain({ project, onChange }: { project: P; onChange: () => void }) {
         </div>
       )}
     </Card>
-  );
-}
-
-const PROVIDERS = [
-  { k: "google", n: "Google Workspace", d: "Sheets, Calendar, Gmail and Drive" },
-  { k: "slack", n: "Slack", d: "Send messages and alerts to channels" },
-  { k: "notion", n: "Notion", d: "Sync pages and databases" },
-  { k: "stripe", n: "Stripe", d: "Accept payments and subscriptions" },
-  { k: "hubspot", n: "HubSpot", d: "Sync contacts and deals" },
-  { k: "airtable", n: "Airtable", d: "Read and write bases" },
-];
-
-function Integrations({ id }: { id: string }) {
-  const { data = [], refetch } = useQuery({ queryKey: ["integrations", id], queryFn: async () => (await supabase.from("integrations").select("*").eq("project_id", id)).data ?? [] });
-  const connected = new Set(data.map((d) => d.provider));
-  return (
-    <Card title="Integrations" desc="Connect the tools you already use — no keys or code.">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PROVIDERS.map((p) => {
-          const on = connected.has(p.k);
-          return (
-            <div key={p.k} className="flex items-center justify-between gap-3 rounded-xl border border-border p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-lg bg-surface-2 font-display font-bold text-primary">{p.n[0]}</span>
-                <div><p className="font-medium">{p.n}</p><p className="text-xs text-muted-foreground">{p.d}</p></div>
-              </div>
-              <Button size="sm" variant={on ? "glass" : "hero"} onClick={async () => {
-                if (on) await supabase.from("integrations").delete().eq("project_id", id).eq("provider", p.k);
-                else { await supabase.from("integrations").insert({ project_id: id, provider: p.k }); toast.success(`${p.n} connected`); }
-                refetch();
-              }}>{on ? "Connected" : "Connect"}</Button>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-function Automations({ id }: { id: string }) {
-  const [name, setName] = useState("");
-  const [trigger, setTrigger] = useState("schedule");
-  const [config, setConfig] = useState("Every day at 9:00");
-  const [action, setAction] = useState("");
-  const { data = [], refetch } = useQuery({ queryKey: ["automations", id], queryFn: async () => (await supabase.from("automations").select("*").eq("project_id", id).order("created_at")).data ?? [] });
-  return (
-    <div className="space-y-6">
-      <Card title="New automation" desc="Run tasks on a schedule or when your data changes.">
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={async (e) => {
-          e.preventDefault();
-          const { error } = await supabase.from("automations").insert({ project_id: id, name, trigger_type: trigger, trigger_config: config, action });
-          if (error) { toast.error("Couldn't save"); return; }
-          setName(""); setAction(""); refetch(); toast.success("Automation created");
-        }}>
-          <Input required placeholder="Name, e.g. Daily summary" value={name} onChange={(e) => setName(e.target.value)} className="h-10 sm:col-span-2" />
-          <select value={trigger} onChange={(e) => { setTrigger(e.target.value); setConfig(e.target.value === "schedule" ? "Every day at 9:00" : "When a new record is added"); }} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-            <option value="schedule">On a schedule</option><option value="data">When data changes</option>
-          </select>
-          <Input value={config} onChange={(e) => setConfig(e.target.value)} className="h-10" />
-          <Input required placeholder="Then… e.g. Send a Slack message with new signups" value={action} onChange={(e) => setAction(e.target.value)} className="h-10 sm:col-span-2" />
-          <Button variant="hero" type="submit" className="sm:col-span-2">Create automation</Button>
-        </form>
-      </Card>
-      <Card title="Your automations">
-        {data.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : (
-          <ul className="space-y-3">
-            {data.map((a) => (
-              <li key={a.id} className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{a.name}</p>
-                  <p className="text-sm text-muted-foreground">{a.trigger_config} → {a.action}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Ran {a.run_count} times{a.last_run_at && ` · last ${new Date(a.last_run_at).toLocaleString()}`}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="glass" onClick={async () => { await supabase.from("automations").update({ run_count: a.run_count + 1, last_run_at: new Date().toISOString() }).eq("id", a.id); refetch(); toast.success("Test run complete"); }}><Play /> Test</Button>
-                  <Switch checked={a.enabled} onCheckedChange={async (v) => { await supabase.from("automations").update({ enabled: v }).eq("id", a.id); refetch(); }} />
-                  <button aria-label="Delete" onClick={async () => { await supabase.from("automations").delete().eq("id", a.id); refetch(); }}><Trash2 className="size-4 text-muted-foreground hover:text-destructive" /></button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    </div>
   );
 }
 

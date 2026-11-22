@@ -1,27 +1,38 @@
 import { useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { toast } from "sonner";
+import { ImagePlus, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { fileUrl, uploadAsset } from "@/lib/uploads";
 
-export type AppStyle = { primary?: string; background?: string; font?: string; layout?: string; referenceImage?: string };
+/** referencePath = uploaded image in cloud storage; referenceImage = legacy inline image. */
+export type AppStyle = { primary?: string; background?: string; font?: string; layout?: string; referenceImage?: string; referencePath?: string };
 
 const FONTS = ["Inter", "Space Grotesk", "Playfair Display", "DM Sans", "Fraunces", "IBM Plex Sans", "Outfit", "JetBrains Mono"];
 const LAYOUTS = ["Sidebar dashboard", "Top navigation", "Single page", "Card grid", "Mobile-first tabs"];
 const SWATCHES = ["#38e1c4", "#ff5a1f", "#4f7cff", "#ffcc33", "#e2367a", "#22c55e", "#111827"];
 
-async function toDataUrl(file: File): Promise<string> {
-  const img = await createImageBitmap(file);
-  const scale = Math.min(1, 768 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.8);
-}
-
-export function StylePanel({ value, onSave, onApply }: { value: AppStyle; onSave: (s: AppStyle) => void; onApply: (s: AppStyle) => void }) {
+export function StylePanel({ projectId, value, onSave, onApply }: { projectId: string; value: AppStyle; onSave: (s: AppStyle) => void; onApply: (s: AppStyle) => void }) {
   const [s, setS] = useState<AppStyle>(value);
+  const [uploading, setUploading] = useState(false);
   const set = (k: keyof AppStyle, v: string | undefined) => setS((p) => ({ ...p, [k]: v }));
+  const refSrc = s.referencePath ? fileUrl(s.referencePath) : s.referenceImage;
+
+  async function upload(f: File) {
+    if (!f.type.startsWith("image/")) { toast.error("Pick an image (PNG, JPG or WebP)."); return; }
+    setUploading(true);
+    try {
+      const a = await uploadAsset(projectId, f);
+      setS((p) => {
+        const { referenceImage: _old, ...rest } = p;
+        return { ...rest, referencePath: a.path };
+      });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+    setUploading(false);
+  }
+
   return (
     <div className="space-y-7">
       <div>
@@ -61,21 +72,27 @@ export function StylePanel({ value, onSave, onApply }: { value: AppStyle; onSave
       </div>
       <div>
         <Label>Reference image</Label>
-        {s.referenceImage ? (
+        {refSrc ? (
           <div className="relative mt-3 overflow-hidden rounded-xl border border-border">
-            <img src={s.referenceImage} alt="Reference" className="max-h-48 w-full object-cover" />
-            <button onClick={() => set("referenceImage", undefined)} aria-label="Remove image" className="absolute right-2 top-2 rounded-full bg-background/80 p-1"><X className="size-4" /></button>
+            <img src={refSrc} alt="Reference" className="max-h-48 w-full object-cover" />
+            <button onClick={() => setS(({ referenceImage: _a, referencePath: _b, ...rest }) => rest)} aria-label="Remove image" className="absolute right-2 top-2 rounded-full bg-background/80 p-1"><X className="size-4" /></button>
           </div>
         ) : (
-          <label className="mt-3 flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground hover:border-primary">
-            <ImagePlus className="size-6" /> Upload a screenshot or moodboard
-            <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) set("referenceImage", await toDataUrl(f)); }} />
+          <label
+            className="mt-3 flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground hover:border-primary"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void upload(f); }}
+          >
+            {uploading ? <Loader2 className="size-6 animate-spin text-primary" /> : <ImagePlus className="size-6" />}
+            {uploading ? "Uploading…" : "Upload or drop a screenshot or moodboard"}
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
           </label>
         )}
+        <p className="mt-2 text-xs text-muted-foreground">Build88's AI looks at this image to match its colors, spacing and mood.</p>
       </div>
       <div className="flex gap-2">
-        <Button variant="glass" className="flex-1" onClick={() => onSave(s)}>Save</Button>
-        <Button variant="hero" className="flex-1" onClick={() => onApply(s)}>Apply to app</Button>
+        <Button variant="glass" className="flex-1" disabled={uploading} onClick={() => onSave(s)}>Save</Button>
+        <Button variant="hero" className="flex-1" disabled={uploading} onClick={() => onApply(s)}>Apply to app</Button>
       </div>
     </div>
   );

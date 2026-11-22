@@ -14,13 +14,85 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_records: {
+        Row: {
+          collection: string
+          created_at: string
+          data: Json
+          id: string
+          project_id: string
+          updated_at: string
+        }
+        Insert: {
+          collection: string
+          created_at?: string
+          data?: Json
+          id?: string
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          collection?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_records_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_user_connections: {
+        Row: {
+          account_label: string | null
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at: string
+          id: string
+          reconnect_required: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_label?: string | null
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at?: string
+          id?: string
+          reconnect_required?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_label?: string | null
+          connection_key_ciphertext?: string
+          connector_id?: string
+          created_at?: string
+          id?: string
+          reconnect_required?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       automations: {
         Row: {
           action: string
+          action_config: Json
+          action_type: string
           created_at: string
           enabled: boolean
           id: string
+          last_error: string | null
           last_run_at: string | null
+          last_status: string | null
           name: string
           project_id: string
           run_count: number
@@ -29,10 +101,14 @@ export type Database = {
         }
         Insert: {
           action: string
+          action_config?: Json
+          action_type?: string
           created_at?: string
           enabled?: boolean
           id?: string
+          last_error?: string | null
           last_run_at?: string | null
+          last_status?: string | null
           name: string
           project_id: string
           run_count?: number
@@ -41,10 +117,14 @@ export type Database = {
         }
         Update: {
           action?: string
+          action_config?: Json
+          action_type?: string
           created_at?: string
           enabled?: boolean
           id?: string
+          last_error?: string | null
           last_run_at?: string | null
+          last_status?: string | null
           name?: string
           project_id?: string
           run_count?: number
@@ -63,6 +143,7 @@ export type Database = {
       }
       chat_messages: {
         Row: {
+          attachments: Json
           content: string
           created_at: string
           id: string
@@ -72,6 +153,7 @@ export type Database = {
           suggestions: Json
         }
         Insert: {
+          attachments?: Json
           content: string
           created_at?: string
           id?: string
@@ -81,6 +163,7 @@ export type Database = {
           suggestions?: Json
         }
         Update: {
+          attachments?: Json
           content?: string
           created_at?: string
           id?: string
@@ -99,24 +182,74 @@ export type Database = {
           },
         ]
       }
-      integrations: {
+      integration_events: {
         Row: {
-          connected_at: string
+          action: string
+          created_at: string
+          detail: string | null
           id: string
           project_id: string
           provider: string
+          source: string
+          status: string
         }
         Insert: {
-          connected_at?: string
+          action: string
+          created_at?: string
+          detail?: string | null
           id?: string
           project_id: string
           provider: string
+          source?: string
+          status?: string
         }
         Update: {
-          connected_at?: string
+          action?: string
+          created_at?: string
+          detail?: string | null
           id?: string
           project_id?: string
           provider?: string
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_events_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integrations: {
+        Row: {
+          config: Json
+          connected_at: string
+          connected_by: string | null
+          id: string
+          project_id: string
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          connected_at?: string
+          connected_by?: string | null
+          id?: string
+          project_id: string
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          connected_at?: string
+          connected_by?: string | null
+          id?: string
+          project_id?: string
+          provider?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -254,8 +387,10 @@ export type Database = {
           id: string
           name: string
           owner_id: string
+          plugins: string[]
           published: boolean
           published_at: string | null
+          skills: string[]
           slug: string | null
           style: Json
           updated_at: string
@@ -269,8 +404,10 @@ export type Database = {
           id?: string
           name?: string
           owner_id: string
+          plugins?: string[]
           published?: boolean
           published_at?: string | null
+          skills?: string[]
           slug?: string | null
           style?: Json
           updated_at?: string
@@ -284,11 +421,55 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          plugins?: string[]
           published?: boolean
           published_at?: string | null
+          skills?: string[]
           slug?: string | null
           style?: Json
           updated_at?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
+      skills: {
+        Row: {
+          author_name: string
+          created_at: string
+          description: string
+          id: string
+          instructions: string
+          name: string
+          owner_id: string
+          title: string
+          updated_at: string
+          uses: number
+          visibility: string
+        }
+        Insert: {
+          author_name?: string
+          created_at?: string
+          description?: string
+          id?: string
+          instructions: string
+          name: string
+          owner_id: string
+          title: string
+          updated_at?: string
+          uses?: number
+          visibility?: string
+        }
+        Update: {
+          author_name?: string
+          created_at?: string
+          description?: string
+          id?: string
+          instructions?: string
+          name?: string
+          owner_id?: string
+          title?: string
+          updated_at?: string
+          uses?: number
           visibility?: string
         }
         Relationships: []
@@ -337,6 +518,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bump_skill_uses: { Args: { _sid: string }; Returns: undefined }
       bump_template_uses: { Args: { _tid: string }; Returns: undefined }
       can_edit_project: { Args: { _pid: string }; Returns: boolean }
       can_view_project: { Args: { _pid: string }; Returns: boolean }
@@ -352,6 +534,7 @@ export type Database = {
         Args: { _referrer: string; _slug: string; _visitor: string }
         Returns: undefined
       }
+      project_id_from_path: { Args: { _name: string }; Returns: string }
       project_role: { Args: { _pid: string }; Returns: string }
     }
     Enums: {
