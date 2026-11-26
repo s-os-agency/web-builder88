@@ -103,7 +103,7 @@ function SkillsPage() {
 
         <Section title="Built into Build88">
           <Grid>{BUILTIN_SKILLS.map((s) => (
-            <SkillCard key={s.key} title={s.title} description={s.description} cmd={s.key} meta="By Build88" actions={<Button size="sm" variant="ghost" onClick={() => copyToMine({ ...s, name: `${s.key}-custom` })}><Copy />Customize</Button>} />
+            <SkillCard key={s.key} title={s.title} description={s.description} cmd={s.key} meta={s.collection ?? "By Build88"} actions={<Button size="sm" variant="ghost" onClick={() => copyToMine({ ...s, name: `${s.key}-custom` })}><Copy />Customize</Button>} />
           ))}</Grid>
         </Section>
 

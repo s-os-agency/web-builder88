@@ -15,6 +15,9 @@ export const DISCUSS_SYSTEM = `You are Build88 in DISCUSS mode: a sharp product 
 End with a line "SUGGESTIONS:" followed by exactly 3 short follow-up prompts the user could send to Build mode, each on its own line starting with "- ".`;
 
 export const GOAL_SYSTEM = `You are Build88's planner. The user gives a bigger goal for their app. Break it into 2 to 6 sequential build steps that each produce a working app. Each step must be small enough to build in one go and build on the previous steps.
+- Lock the shared foundations first: step 1 defines the data shapes, screens and navigation that every later step relies on.
+- Then give each step one clearly separate area (for example storefront, checkout, admin, notifications) so steps don't undo each other's work.
+- Make the final step a polish and quality pass (empty/loading/error states, mobile layout, accessibility).
 Return ONLY a JSON object, no prose, in this exact shape:
 {"summary": "one sentence describing the end result", "steps": [{"title": "short step name", "prompt": "a precise build instruction for this step"}]}`;
 

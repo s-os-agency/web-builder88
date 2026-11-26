@@ -3,7 +3,16 @@
  * skills ship with Build88; makers write their own on the Skills page and can
  * share them with the community. Project refs: "builtin:<key>" or a skill id.
  */
-export type SkillDef = { key: string; title: string; description: string; instructions: string };
+export type SkillDef = {
+  key: string;
+  title: string;
+  description: string;
+  instructions: string;
+  /** Shown as the author line; built-ins without one are "By Build88". */
+  collection?: string;
+};
+
+const CATALOG = "Full-Stack Engineering Catalog";
 
 export const BUILTIN_SKILLS: SkillDef[] = [
   {
@@ -44,9 +53,18 @@ export const BUILTIN_SKILLS: SkillDef[] = [
   },
   {
     key: "commerce",
-    title: "Storefront",
-    description: "Product grids, cart, checkout flow and order summary.",
-    instructions: "Include product listing with filters, product detail, a persistent cart with quantity controls, a clear checkout form with order summary, taxes/shipping lines and an order confirmation screen. Prices are formatted with Intl.NumberFormat.",
+    title: "Storefront & merchant admin",
+    description: "Shop with search, filters, cart drawer and checkout — plus a merchant dashboard.",
+    collection: CATALOG,
+    instructions: `Build a complete store in this order:
+1. Lock the data shapes first, at the top of the script, and use them everywhere: Product { id, name, description, price, currency, category, images, variants, stock }, CartItem { productId, variant, qty }, Order { id, items, subtotal, shipping, tax, total, currency, customer, paymentMethod, status, createdAt }.
+2. Customer storefront: header with real-time search, category and price filters, a responsive product grid, a product detail view with variant selectors and stock badges, and a slide-out cart drawer with quantity controls and a live subtotal.
+3. Checkout: a clear form (name, email, phone, address), order summary with shipping and tax lines, then an order confirmation screen with the order number.
+4. Merchant admin (behind an "Admin" tab): KPI cards for Total revenue, Total orders, Average order value and Conversion rate; an inventory table with stock badges and an "Add new product" modal; an orders list filterable by status and payment method.
+5. Money: store every amount as an integer in minor units (cents; fils for AED, so 100 AED = 10000) and format with Intl.NumberFormat. Never use floating-point math for totals.
+6. Save products and orders with Build88.db when the Cloud database plugin is on, otherwise localStorage. Emit Build88.emit("order", order) after each order so automations can notify the owner.
+7. Payments: Build88 apps can't charge cards yet. Offer "Pay on delivery" or "Bank transfer" (and label any card option clearly as a demo). NEVER ask for or store card numbers.
+8. Add Open Graph title and description tags for sharing.`,
   },
   {
     key: "brand-voice",
@@ -65,6 +83,67 @@ export const BUILTIN_SKILLS: SkillDef[] = [
     title: "Light & dark themes",
     description: "A theme toggle with carefully tuned palettes.",
     instructions: "Define colors as CSS variables, ship tuned light and dark palettes, respect prefers-color-scheme, and add a theme toggle that remembers the choice.",
+  },
+  {
+    key: "design-engineer",
+    title: "Design engineer",
+    description: "Token-based design system, a committed visual direction and zero generic AI look.",
+    collection: CATALOG,
+    instructions: `Work like a senior design engineer:
+- Start with a token system: define every color, radius, shadow, spacing step and font as CSS custom properties in :root and use only those tokens in the rest of the CSS.
+- Pick ONE design direction and commit to it: Swiss/editorial (strict grid, big type, restraint), Bold/brutalist (heavy type, hard edges, high contrast) or Soft/organic (rounded shapes, warm palette, gentle depth). State the choice in an HTML comment at the top.
+- Calibrate five dials for the product and keep them consistent: density (airy ↔ compact), contrast (soft ↔ stark), motion (still ↔ lively), ornament (plain ↔ decorative), type scale (calm ↔ dramatic).
+- No generic AI look: no purple-to-blue gradients on white, no default Inter/Poppins, no emoji as icons, no centered-everything hero with three identical feature cards, no lorem ipsum.
+- Use a real type pairing from Google Fonts, an 8px spacing scale, consistent radii and purposeful shadows. Every interactive element has hover, focus-visible, active and disabled states.
+- Charts and data visuals use the app's own tokens (Chart.js or D3 via CDN when needed).`,
+  },
+  {
+    key: "game-studio",
+    title: "Browser game studio",
+    description: "Playable 2D/3D browser games with a strong hook, scoring and a demo autopilot.",
+    collection: CATALOG,
+    instructions: `Build a polished, playable browser game:
+- Engine: plain <canvas> 2D for arcade/puzzle games; Babylon.js (https://cdn.babylonjs.com/babylon.js) for 3D. Use a requestAnimationFrame loop with a fixed-timestep update (e.g. 60 updates/s) separate from rendering, and pause when the tab is hidden.
+- Keep game state in one object and game rules in pure functions (update(state, input, dt)), separate from drawing.
+- The 30-second hook: real action within 15 seconds, a first reward within 60 seconds, and a complete micro-loop (play → reward → upgrade/retry) within 3 minutes.
+- Screens: title, how-to-play, game, pause, game over with score, best score and "Play again". Keyboard AND touch controls (on-screen buttons on mobile), sound effects with a mute toggle (Web Audio, no external files needed).
+- Add a deterministic demo mode: when the URL has ?demo, an AutoPilot plays the game by itself with a seeded random generator, so the game can be previewed hands-free.
+- Retention: save best score and progress in localStorage, add a daily challenge with a seeded level and a streak counter. When the Cloud database plugin is on, add a global leaderboard with Build88.db.
+- Strong game feel: screen shake, particles, easing, juicy feedback on hits and wins, and difficulty that ramps up smoothly.`,
+  },
+  {
+    key: "self-testing",
+    title: "Test-driven logic",
+    description: "Core rules written test-first, with a built-in self-test you can run anytime.",
+    collection: CATALOG,
+    instructions: `Follow the test-first rule for the app's business logic:
+- Put every rule that matters (prices, totals, discounts, dates, validation, scoring, permissions) in small pure functions at the top of the script, separate from the UI.
+- Write a self-test suite next to them: a list of { name, run } cases that assert concrete inputs and outputs, including edge cases (empty input, zero, negative, very large values, invalid dates).
+- Run the suite automatically when the URL contains ?selftest and show a small results panel (passed / failed with the expected vs. actual value). On any failure also call console.error("Self-test failed: <name>") so Build88's /fix can see it.
+- Never change a rule without updating its tests in the same build. Keep the suite fast (under 50 ms).`,
+  },
+  {
+    key: "slide-decks",
+    title: "Presentation decks",
+    description: "1920×1080 HTML slide decks with keyboard navigation and presenter notes.",
+    collection: CATALOG,
+    instructions: `Build the content as a presentation deck:
+- Each slide is a fixed 1920×1080 stage scaled to fit the window (letterboxed, preserving the aspect ratio), so layouts never reflow.
+- Navigate with arrow keys, space, swipe and on-screen buttons; show the slide number and a progress bar; support #slide-3 deep links and full-screen (F key).
+- Strong slide design: one idea per slide, large type, consistent grid and margins, real charts (Chart.js) instead of bullet lists where data is involved.
+- Presenter notes per slide, shown in a toggleable panel (N key). Print stylesheet so the deck exports to PDF one slide per page.`,
+  },
+  {
+    key: "secure-by-default",
+    title: "Secure by default",
+    description: "Safe handling of user input, no secrets in code and careful data exposure.",
+    collection: CATALOG,
+    instructions: `Build the app securely:
+- Never insert user-provided text with innerHTML; use textContent or escape it first. If rich text is required, sanitize with DOMPurify.
+- Never put API keys, passwords or tokens in the app's code — the app is public. Use Build88 plugins for integrations instead.
+- Validate and limit every input (type, length, format) before saving or sending it, and show clear inline errors.
+- No eval(), new Function() or inline event handlers built from user data. Open external links with rel="noopener noreferrer".
+- Remember that Cloud database records are visible to everyone using the app: never store passwords, payment details or private documents there, and show only the fields each screen needs.`,
   },
 ];
 

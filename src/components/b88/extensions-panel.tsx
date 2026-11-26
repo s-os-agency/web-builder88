@@ -109,7 +109,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
           <p className="text-sm text-muted-foreground">Skills are instructions Build88 always follows for this app. Use one just once with <span className="font-mono text-primary">/skill:name</span>.</p>
           <Link to="/skills" className="flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs hover:border-primary"><Plus className="size-3.5" />New</Link>
         </div>
-        <SkillGroup title="Built-in" items={BUILTIN_SKILLS.map((s) => ({ ref: `${BUILTIN_PREFIX}${s.key}`, title: s.title, description: s.description, cmd: s.key }))} active={project.skills} busy={busy} onToggle={toggleSkill} />
+        <SkillGroup title="Built-in" items={BUILTIN_SKILLS.map((s) => ({ ref: `${BUILTIN_PREFIX}${s.key}`, title: s.title, description: s.description, cmd: s.key, ...(s.collection ? { by: s.collection } : {}) }))} active={project.skills} busy={busy} onToggle={toggleSkill} />
         <SkillGroup title="My skills" empty="You haven't written a skill yet." items={(lib?.mine ?? []).map((s) => ({ ref: s.id, title: s.title, description: s.description, cmd: s.name }))} active={project.skills} busy={busy} onToggle={toggleSkill} />
         <SkillGroup title="Community" empty="No community skills yet — share yours from the Skills page." items={(lib?.community ?? []).map((s) => ({ ref: s.id, title: s.title, description: s.description, cmd: s.name, by: s.author_name }))} active={project.skills} busy={busy} onToggle={toggleSkill} />
       </TabsContent>

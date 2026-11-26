@@ -45,3 +45,14 @@ describe("goal plans", () => {
     ] })).toBe(50);
   });
 });
+
+describe("built-in skills", () => {
+  it("every built-in skill can be used as /skill:<key>", async () => {
+    const { BUILTIN_SKILLS } = await import("@/lib/skills");
+    const keys = BUILTIN_SKILLS.map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const k of keys) {
+      expect(parseCommand(`/skill:${k} build it`)).toEqual({ kind: "command", name: "skill", param: k, arg: "build it" });
+    }
+  });
+});
