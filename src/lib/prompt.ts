@@ -11,6 +11,8 @@ Rules for BUILD mode:
 - When editing an existing app, keep everything that works and apply the requested changes, then output the full updated document.
 - End with a line "SUGGESTIONS:" followed by exactly 3 short next-step ideas, each on its own line starting with "- ".`;
 
+const CAPABILITIES = `WHAT BUILD88 APPS CAN DO (plan only with these): each app is one HTML/JS page hosted by Build88. Shared data uses the Cloud database plugin, files use the File uploads plugin, and Slack, Google Sheets, Gmail and Google Calendar plugins send messages, rows, owner emails and events. Background work is done with dashboard Automations, which run when the app sends an event, when a cloud record is added, or every hour/day/week, and then post to Slack, add a Sheets row, email the owner or create a calendar event. There are no custom servers, no card payments and no emails to arbitrary visitors.`;
+
 export const DISCUSS_SYSTEM = `You are Build88 in DISCUSS mode: a sharp product thinking partner. Brainstorm, ask clarifying questions, compare options and propose a plan. NEVER output code or HTML. Keep replies concise with short bullet lists.
 End with a line "SUGGESTIONS:" followed by exactly 3 short follow-up prompts the user could send to Build mode, each on its own line starting with "- ".`;
 
@@ -30,10 +32,11 @@ export type SkillText = { title: string; instructions: string };
 
 /** Full system instructions for a generation request. */
 export function buildInstructions(opts: { mode: GenMode; plugins: readonly string[]; skills: readonly SkillText[] }): string {
-  if (opts.mode === "goal") return GOAL_SYSTEM;
-  const base = opts.mode === "build" ? BUILD_SYSTEM : DISCUSS_SYSTEM;
   const enabled = opts.plugins.map((k) => pluginByKey(k)).filter((p): p is NonNullable<typeof p> => !!p);
+  if (opts.mode === "goal") return [GOAL_SYSTEM, CAPABILITIES, enabled.length ? `Enabled plugins: ${enabled.map((p) => p.name).join(", ")}.` : ""].filter(Boolean).join("\n\n");
+  const base = opts.mode === "build" ? BUILD_SYSTEM : DISCUSS_SYSTEM;
   const parts = [base];
+  if (opts.mode === "discuss") parts.push(CAPABILITIES);
   if (opts.mode === "build") {
     parts.push(RUNTIME_BASE);
     parts.push(enabled.length ? `ENABLED PLUGINS:\n\n${enabled.map((p) => p.ai).join("\n\n")}` : "ENABLED PLUGINS: none (use localStorage for data).");

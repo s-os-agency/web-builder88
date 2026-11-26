@@ -50,7 +50,7 @@ export function ChatMessage(props: {
         {(m.mode === "discuss" || m.mode === "plan") && (
           <span className="mb-1 inline-block rounded bg-surface-2 px-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">{m.mode === "plan" ? "Plan" : "Discuss"}</span>
         )}
-        <div className="whitespace-pre-wrap text-sm leading-relaxed">{m.content}</div>
+        <RichText text={m.content} />
         {m.mode === "plan" && !props.busy && (
           <button onClick={() => props.onBuildPlan(m.content)} className="mt-3 flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-primary transition hover:bg-primary/20">
             <ListChecks className="size-3.5" /> Build this plan step by step
@@ -152,6 +152,20 @@ function CommandHelp({ onCommand }: { onCommand: (cmd: string) => void }) {
           </ul>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Renders **bold** and `code` from AI replies without injecting HTML. */
+function RichText({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g);
+  return (
+    <div className="whitespace-pre-wrap text-sm leading-relaxed">
+      {parts.map((p, i) =>
+        p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
+        : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? <code key={i} className="rounded bg-surface-2 px-1 font-mono text-[0.85em]">{p.slice(1, -1)}</code>
+        : p,
+      )}
     </div>
   );
 }

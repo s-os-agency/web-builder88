@@ -416,6 +416,7 @@ function Builder() {
           <div className="mr-2 hidden items-center rounded-full border border-border p-0.5 md:flex">
             <button onClick={() => setView("preview")} className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs ${view === "preview" ? "bg-surface-2" : "text-muted-foreground"}`}><Eye className="size-3.5" />Preview</button>
             <button onClick={() => setView("code")} className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs ${view === "code" ? "bg-surface-2" : "text-muted-foreground"}`}><Code2 className="size-3.5" />Code</button>
+            <button onClick={() => { setView("preview"); setReloadKey((k) => k + 1); }} disabled={!html} aria-label="Reload preview" title="Reload preview" className="rounded-full p-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40"><RefreshCw className="size-3.5" /></button>
           </div>
           <button onClick={() => { setExtTab("plugins"); setExtOpen(true); }} aria-label="Skills and plugins" title="Skills & plugins" className="relative rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground">
             <Puzzle className="size-4" />
@@ -512,8 +513,7 @@ function Builder() {
           {view === "code" && html ? (
             <pre className="flex-1 overflow-auto p-5 font-mono text-xs leading-5 text-muted-foreground">{html}</pre>
           ) : html ? (
-            <div className="relative flex flex-1 justify-center overflow-auto p-0 lg:p-4">
-              <button onClick={() => setReloadKey((k) => k + 1)} aria-label="Reload preview" title="Reload preview" className="absolute right-3 top-3 z-10 rounded-full border border-border bg-background/90 p-1.5 text-muted-foreground shadow-card backdrop-blur hover:text-foreground lg:right-6 lg:top-6"><RefreshCw className="size-3.5" /></button>
+            <div className="flex flex-1 justify-center overflow-auto p-0 lg:p-4">
               <div className="h-full overflow-hidden bg-foreground transition-all lg:rounded-xl lg:border lg:border-border lg:shadow-card" style={{ width: DEVICES[device], maxWidth: "100%" }}>
                 <iframe ref={frameRef} key={`${html.length}-${reloadKey}`} title="App preview" srcDoc={sandboxHtml(html, id)} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" className="h-full w-full border-0" />
               </div>
