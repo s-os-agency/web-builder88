@@ -4,12 +4,13 @@ import { ImagePlus, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { fileUrl, uploadAsset } from "@/lib/uploads";
+import { THEMES } from "@/lib/themes";
 
 /** referencePath = uploaded image in cloud storage; referenceImage = legacy inline image. */
-export type AppStyle = { primary?: string; background?: string; font?: string; layout?: string; referenceImage?: string; referencePath?: string };
+export type AppStyle = { theme?: string; primary?: string; background?: string; font?: string; layout?: string; referenceImage?: string; referencePath?: string };
 
-const FONTS = ["Inter", "Space Grotesk", "Playfair Display", "DM Sans", "Fraunces", "IBM Plex Sans", "Outfit", "JetBrains Mono"];
-const LAYOUTS = ["Sidebar dashboard", "Top navigation", "Single page", "Card grid", "Mobile-first tabs"];
+const FONTS = ["Inter", "Space Grotesk", "Playfair Display", "DM Sans", "Fraunces", "IBM Plex Sans", "Outfit", "JetBrains Mono", "Unbounded", "Chakra Petch"];
+const LAYOUTS = ["Sidebar dashboard", "Top navigation", "Single page", "Card grid", "Mobile-first tabs", "Immersive scroll portal"];
 const SWATCHES = ["#38e1c4", "#ff5a1f", "#4f7cff", "#ffcc33", "#e2367a", "#22c55e", "#111827"];
 
 export function StylePanel({ projectId, value, onSave, onApply }: { projectId: string; value: AppStyle; onSave: (s: AppStyle) => void; onApply: (s: AppStyle) => void }) {
@@ -35,6 +36,31 @@ export function StylePanel({ projectId, value, onSave, onApply }: { projectId: s
 
   return (
     <div className="space-y-7">
+      <div>
+        <Label>Theme</Label>
+        <div className="mt-3 space-y-2">
+          {THEMES.map((t) => {
+            const on = s.theme === t.key;
+            return (
+              <button
+                key={t.key}
+                aria-pressed={on}
+                onClick={() => setS((p) => (on ? (({ theme: _t, ...rest }) => rest)(p) : { ...p, theme: t.key, ...t.defaults }))}
+                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${on ? "border-primary bg-primary/10" : "border-border hover:border-primary/60"}`}
+              >
+                <span className="flex h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-border">
+                  {t.swatch.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{t.name}{on && <span className="ml-2 text-xs text-primary">On</span>}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{t.description}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">A theme sets colors, fonts and layout, and teaches the AI that style. Click again to turn it off.</p>
+      </div>
       <div>
         <Label>Brand color</Label>
         <div className="mt-3 flex flex-wrap items-center gap-2">

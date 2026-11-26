@@ -56,3 +56,11 @@ describe("built-in skills", () => {
     }
   });
 });
+
+describe("design themes", () => {
+  it("every theme pulls in a real built-in skill", async () => {
+    const { THEMES } = await import("@/lib/themes");
+    const { builtinSkill } = await import("@/lib/skills");
+    for (const t of THEMES) expect(builtinSkill(t.skill)?.key).toBe(t.skill);
+  });
+});

@@ -145,6 +145,31 @@ export const BUILTIN_SKILLS: SkillDef[] = [
 - No eval(), new Function() or inline event handlers built from user data. Open external links with rel="noopener noreferrer".
 - Remember that Cloud database records are visible to everyone using the app: never store passwords, payment details or private documents there, and show only the fields each screen needs.`,
   },
+  {
+    key: "immersive-portal",
+    title: "Immersive world portal",
+    description: "Scroll-driven world experiences with depth, a diegetic HUD and strict speed and accessibility rules.",
+    instructions: `Build a browser-delivered, scroll-narrative PORTAL that makes the visitor feel physically inside a world — not a brochure with a hero and sections. Before the code, write the 7 deliverables as a short HTML comment at the top of the document: 1 World thesis (one sentence), 2 Scroll screenplay (acts mapped to progress 0.00→1.00 with camera move, pacing and the one line of copy), 3 Diegetic UI kit, 4 Rendering plan, 5 Performance budget, 6 Accessibility fallback, 7 Ship-gate checklist.
+
+IMMERSION STACK — all five layers; every element belongs to the fiction:
+1. Threshold: the first 3 seconds say "you are leaving the web": fade from black into a moving field with a brief system-boot / calibration loader that never blocks more than ~1.5 s.
+2. Space: persistent depth from ONE fixed full-screen <canvas> behind the DOM. Use Three.js as an ES module (<script type="importmap"> mapping "three" to https://unpkg.com/three@0.170.0/build/three.module.js) for starfields, planets and point clouds whose point size and alpha follow depth (fake depth-of-field); use a 2D canvas starfield with z-sorted blur when 3D isn't needed. Add CSS perspective/translateZ layers for foreground parallax.
+3. Motion — scroll is the engine: map scroll to one normalized progress 0→1, smoothed with a requestAnimationFrame lerp (current += (target − current) × 0.08) or Lenis (https://unpkg.com/lenis@1/dist/lenis.min.js). Drive camera position, lighting, focal plane and composition from that progress (GSAP ScrollTrigger with scrub: true is fine). Never fire key moments on viewport entry alone. Alternate slow lore zones with fast spectacle zones.
+4. Narrative: acts Problem → World → Cast/Artifact → Call. Open in media res, one idea and ONE sentence per scene, reveal the artifact before explaining it, never dump lore.
+5. Surface: diegetic UI — translucent HUD-glass panels (backdrop-filter blur + tinted scrim), telemetry labels, a live "PROGRESS 0.00" readout, chapter navigation as an orbital / compass instrument, a reticle cursor on desktop, and ONE accent flare colour used only for interactive feedback. No hamburger menu, generic cards or corporate footer — hold the fiction to the last pixel.
+
+LOOK: one dominant mood hue with multi-stop radial atmospheric gradients; a wide or technical display face for signage (e.g. Unbounded, Syncopate, Chakra Petch) paired with a highly legible body face. Avoid the overused neon/synthwave look unless asked.
+
+DESTINATION: progress 1.0 lands on a threshold door with an in-world action ("Enter the Expanse", "Initialize link") that does something real — open a trailer, join a waitlist (saved with Build88.db when the Cloud database plugin is on, plus Build88.emit("waitlist", data)), or start an interactive terminal.
+
+PERFORMANCE: text and the threshold paint without waiting for 3D (LCP ≤ 2 s desktop, ≤ 3 s mobile); ≤ 16 ms of work per frame inside ONE requestAnimationFrame loop; cap devicePixelRatio at 2; keep particles around 5,000 or fewer on mobile; generate textures procedurally instead of downloading heavy assets; pause rendering on document.visibilitychange and when the canvas is off-screen (IntersectionObserver).
+
+ACCESSIBILITY: all copy lives in semantic DOM reading order (a heading per act) and is readable without the effects; respect prefers-reduced-motion AND add a visible HUD "Motion on/off" toggle that swaps scrubbed motion for a calm static scene; WCAG AA contrast via scrims; full keyboard traversal (Tab, arrow keys, 1–5 chapter hotkeys) and no scroll-jacking — keep native scrolling and the scrollbar.
+
+SHIP GATE — all must pass: threshold under 2 s; five layers present; every scroll segment changes the scene; diegetic navigation; progress HUD; working final threshold action; reduced-motion toggle; keyboard reachable; render loop pauses when hidden; mobile layout holds.
+
+Use this for launches, games, product worlds and brand universes; for checkout-first or text-dense content, keep the world as a short threshold and move the main task up front.`,
+  },
 ];
 
 export function builtinSkill(key: string): SkillDef | undefined {

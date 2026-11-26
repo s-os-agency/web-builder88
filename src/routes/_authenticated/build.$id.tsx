@@ -19,7 +19,7 @@ import { StylePanel, type AppStyle } from "@/components/b88/style-panel";
 import { Composer, type ComposerMode } from "@/components/b88/composer";
 import { ChatMessage, type Msg } from "@/components/b88/chat-message";
 import { ExtensionsPanel, useSkillLibrary, type ExtTab } from "@/components/b88/extensions-panel";
-import { extractHtml, splitReply, slugify } from "@/lib/html";
+import { extractHtml, nameFromPrompt, splitReply, slugify } from "@/lib/html";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
 import { attachBridge } from "@/lib/bridge.client";
 import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/lib/commands";
@@ -191,6 +191,7 @@ function Builder() {
       .filter((x) => x.mode !== "goal" && x.mode !== "help")
       .map((x) => ({ role: x.role as "user" | "assistant", content: x.content }));
     const atts = o.attachments ?? [];
+    void autoName(o.display ?? o.prompt);
     if (!o.silentUser) {
       const shown = o.display ?? o.prompt;
       addLocal({ role: "user", content: shown, mode: o.mode, attachments: atts });
@@ -236,6 +237,16 @@ function Builder() {
     return { built, replied: !!full };
   }
 
+  /** Gives a blank "Untitled app" a real name from its first request. */
+  async function autoName(text: string) {
+    if (!project || project.name !== "Untitled app" || messagesRef.current.length > 0) return;
+    const n = nameFromPrompt(text);
+    if (n === "Untitled app") return;
+    setName(n);
+    await supabase.from("projects").update({ name: n }).eq("id", id);
+    void refetch();
+  }
+
   async function saveGoal(rowId: string, g: GoalState) {
     const content = JSON.stringify(g);
     setMessages((p) => p.map((m) => (m.id === rowId ? { ...m, content } : m)));
@@ -245,6 +256,7 @@ function Builder() {
   async function runGoal(objective: string, attachments: ChatAttachment[] = []) {
     if (!project || busy) return;
     goalStop.current = false;
+    void autoName(objective);
     addLocal({ role: "user", content: objective, mode: "goal", attachments });
     await supabase.from("chat_messages").insert({ project_id: id, role: "user", content: objective, mode: "goal", attachments: attachments.map(({ text: _t, ...a }) => a) as never });
     setStreaming("");

@@ -8,6 +8,9 @@ import { Activity, BarChart3, Database, FolderOpen, Users, Shield, Globe, Plug, 
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { getInsights } from "@/lib/insights.functions";
@@ -84,7 +87,7 @@ function Dashboard() {
           <div className="min-w-0 flex-1">
             {tab === "analytics" && <Analytics id={id} />}
             {tab === "team" && <Team id={id} isOwner={role === "owner"} />}
-            {tab === "access" && <Access project={project} onChange={refetch} />}
+            {tab === "access" && <Access project={project} onChange={refetch} isOwner={role === "owner"} />}
             {tab === "domain" && <Domain project={project} onChange={refetch} />}
             {tab === "integrations" && <IntegrationsPanel projectId={id} projectName={project.name} canEdit={canEdit} />}
             {tab === "automations" && <AutomationsPanel projectId={id} canEdit={canEdit} />}
@@ -197,8 +200,26 @@ function Team({ id, isOwner }: { id: string; isOwner: boolean }) {
 
 type P = { id: string; name: string; slug: string | null; published: boolean; visibility: string; custom_domain: string | null; html: string | null; description: string | null };
 
-function Access({ project, onChange }: { project: P; onChange: () => void }) {
+function Access({ project, onChange, isOwner }: { project: P; onChange: () => void; isOwner: boolean }) {
   const live = project.published && project.visibility === "public";
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  async function remove() {
+    setDeleting(true);
+    // Remove stored files first: they are only reachable while the app exists.
+    const bucket = supabase.storage.from("build88-files");
+    for (const folder of ["assets", "uploads"]) {
+      const { data } = await bucket.list(`${project.id}/${folder}`, { limit: 1000 });
+      const paths = (data ?? []).filter((f) => f.id).map((f) => `${project.id}/${folder}/${f.name}`);
+      if (paths.length) await bucket.remove(paths);
+    }
+    const { error } = await supabase.from("projects").delete().eq("id", project.id);
+    setDeleting(false);
+    if (error) { toast.error("Couldn't delete the app"); return; }
+    toast.success(`“${project.name}” was deleted`);
+    navigate({ to: "/projects" });
+  }
   async function set(v: boolean) {
     const slug = project.slug ?? slugify(project.name);
     const { error } = await supabase.from("projects").update({ visibility: v ? "public" : "private", published: v, slug }).eq("id", project.id);
@@ -211,6 +232,25 @@ function Access({ project, onChange }: { project: P; onChange: () => void }) {
         <Switch checked={live} onCheckedChange={set} disabled={!project.html} />
       </label>
       {!project.html && <p className="mt-3 text-sm text-muted-foreground">Build your app first to make it public.</p>}
+      {isOwner && (
+        <div className="mt-8 rounded-xl border border-destructive/40 p-4">
+          <p className="font-medium">Delete this app</p>
+          <p className="mt-1 text-sm text-muted-foreground">Removes the app, its versions, chat, data, files, integrations and automations for everyone. This can't be undone.</p>
+          <Button variant="destructive" size="sm" className="mt-3" onClick={() => setConfirm(true)}><Trash2 />Delete app</Button>
+        </div>
+      )}
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{project.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>The app, its public link and everything stored with it will be permanently removed.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={deleting} onClick={(e) => { e.preventDefault(); void remove(); }}>{deleting ? "Deleting…" : "Delete app"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { nameFromPrompt } from "@/lib/html";
 
 export const Route = createFileRoute("/_authenticated/projects")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
@@ -22,10 +23,6 @@ export const Route = createFileRoute("/_authenticated/projects")({
   component: Projects,
 });
 
-function nameFromPrompt(p: string) {
-  const t: string | undefined = p.replace(/^(build|make|create)( me)?( an?)?\s*/i, "").split(/[,.]/)[0]?.trim();
-  return ((t ?? "").charAt(0).toUpperCase() + (t ?? "").slice(1)).slice(0, 40) || "Untitled app";
-}
 
 function Projects() {
   const { prompt } = Route.useSearch();

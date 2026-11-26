@@ -15,3 +15,7 @@
 - [ ] Custom domains: real DNS verification (still simulated)
 - [ ] End-to-end test of a real Slack / Google connection once sign-in is approved
 - [ ] Full /goal run check (planning + multi-step build) on a fresh app
+- [x] Immersive world portal theme: built-in skill + one-click theme in the design panel (user request)
+- [x] Auto-name blank apps from the first request; Delete app in dashboard → Access
+- [ ] More one-click themes (e.g. editorial magazine, glass dashboard) built on the same theme system
+- [ ] Immersive portal starter template in the gallery

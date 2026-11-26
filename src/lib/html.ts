@@ -28,3 +28,9 @@ export function slugify(name: string) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "app";
   return `${base}-${Math.random().toString(36).slice(2, 6)}`;
 }
+
+/** Turns a first prompt into a short app name, e.g. "Build me a booking app, with…" → "Booking app". */
+export function nameFromPrompt(p: string): string {
+  const t: string | undefined = p.replace(/^\/[a-z]+(:[a-z0-9_-]+)?\s*/i, "").replace(/^(build|make|create)( me)?( an?)?\s*/i, "").split(/[,.\n]/)[0]?.trim();
+  return ((t ?? "").charAt(0).toUpperCase() + (t ?? "").slice(1)).slice(0, 40) || "Untitled app";
+}

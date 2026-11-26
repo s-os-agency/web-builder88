@@ -8,7 +8,7 @@ type Body = {
   prompt: string;
   history: { role: "user" | "assistant"; content: string }[];
   currentHtml: string | null;
-  style: { primary?: string; background?: string; font?: string; layout?: string; referenceImage?: string; referencePath?: string };
+  style: { theme?: string; primary?: string; background?: string; font?: string; layout?: string; referenceImage?: string; referencePath?: string };
   attachments?: Attachment[];
   /** One-off skills for this request (from /skill:name), on top of the app's skills. */
   skillRefs?: string[];
@@ -43,9 +43,11 @@ export const Route = createFileRoute("/api/generate")({
         const { data: project } = await sb.from("projects").select("plugins, skills").eq("id", body.projectId).single();
         const plugins = project?.plugins ?? [];
 
-        // Skills: the app's skills plus one-off /skill picks.
+        // Skills: the app's skills, the design theme's skill and one-off /skill picks.
         const { BUILTIN_PREFIX, builtinSkill } = await import("@/lib/skills");
-        const refs = [...new Set([...(project?.skills ?? []), ...(body.skillRefs ?? [])])].slice(0, 12);
+        const { themeByKey } = await import("@/lib/themes");
+        const theme = themeByKey(body.style?.theme);
+        const refs = [...new Set([...(theme ? [`${BUILTIN_PREFIX}${theme.skill}`] : []), ...(project?.skills ?? []), ...(body.skillRefs ?? [])])].slice(0, 12);
         const skills: { title: string; instructions: string }[] = [];
         const ids: string[] = [];
         for (const r of refs) {
@@ -66,6 +68,7 @@ export const Route = createFileRoute("/api/generate")({
 
         const s = body.style ?? {};
         const styleNotes = [
+          theme && `Design theme: ${theme.name} — follow its skill closely`,
           s.primary && `Primary/brand color: ${s.primary}`,
           s.background && `Background color: ${s.background}`,
           s.font && `Font family: ${s.font} (load it from Google Fonts)`,

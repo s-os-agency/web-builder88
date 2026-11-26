@@ -15,3 +15,12 @@ describe("reply parsing", () => {
     expect(r.suggestions).toEqual(["Add login", "Add charts"]);
   });
 });
+
+describe("app names", () => {
+  it("names an app from its first request", async () => {
+    const { nameFromPrompt } = await import("@/lib/html");
+    expect(nameFromPrompt("Build me a booking app for my barber shop, with reminders")).toBe("Booking app for my barber shop");
+    expect(nameFromPrompt("/goal A client portal. With invoices")).toBe("A client portal");
+    expect(nameFromPrompt("   ")).toBe("Untitled app");
+  });
+});
