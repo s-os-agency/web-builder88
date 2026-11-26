@@ -21,3 +21,4 @@
 - Uploaded files live in the private `build88-files` bucket at `<project>/<assets|uploads>/<uuid>-<name>` and are served by `/api/public/files/$` with nosniff + CSP sandbox, inline only for safe types; why: public buckets are blocked and uploads must never run script on the Build88 origin.
 - Slash commands, goal plans and built-in skills/plugins are plain data in `src/lib/commands.ts`, `skills.ts`, `plugins.ts`; AI instructions are assembled in `src/lib/prompt.ts`; why: one testable place for what the AI and the chat understand.
 - Scheduled automations run from an hourly backend schedule calling `/api/public/cron/automations` (cron secret); why: no in-process timers on workers.
+- Assistants (MCP) reach Build88 at /mcp with tools in src/lib/mcp/ and OAuth consent at /.lovable/oauth/consent; why: outside AI clients act as the signed-in user under RLS.

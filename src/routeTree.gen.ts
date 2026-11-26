@@ -13,13 +13,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedConnectionsRouteImport } from './routes/_authenticated/connections'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as AuthenticatedSkillsRouteImport } from './routes/_authenticated/skills'
 import { Route as ASlugRouteImport } from './routes/a.$slug'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedBuildIdRouteImport } from './routes/_authenticated/build.$id'
 import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard.$id'
 import { Route as ApiPublicBridgeRouteImport } from './routes/api/public/bridge'
@@ -47,6 +50,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
   path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -57,6 +65,12 @@ const TemplatesRoute = TemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedConnectionsRoute =
   AuthenticatedConnectionsRouteImport.update({
     id: '/connections',
@@ -81,6 +95,11 @@ const ASlugRoute = ASlugRouteImport.update({
 const ApiGenerateRoute = ApiGenerateRouteImport.update({
   id: '/api/generate',
   path: '/api/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedBuildIdRoute = AuthenticatedBuildIdRouteImport.update({
@@ -125,13 +144,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/features': typeof FeaturesRoute
+  '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
   '/templates': typeof TemplatesRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/connections': typeof AuthenticatedConnectionsRoute
   '/projects': typeof AuthenticatedProjectsRoute
   '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/api/public/bridge': typeof ApiPublicBridgeRoute
@@ -144,13 +166,16 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/features': typeof FeaturesRoute
+  '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
   '/templates': typeof TemplatesRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/connections': typeof AuthenticatedConnectionsRoute
   '/projects': typeof AuthenticatedProjectsRoute
   '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/api/public/bridge': typeof ApiPublicBridgeRoute
@@ -165,13 +190,16 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/features': typeof FeaturesRoute
+  '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
   '/templates': typeof TemplatesRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/connections': typeof AuthenticatedConnectionsRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/build/$id': typeof AuthenticatedBuildIdRoute
   '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/api/public/bridge': typeof ApiPublicBridgeRoute
@@ -186,13 +214,16 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/features'
+    | '/mcp'
     | '/pricing'
     | '/templates'
+    | '/.well-known/oauth-protected-resource'
     | '/connections'
     | '/projects'
     | '/skills'
     | '/a/$slug'
     | '/api/generate'
+    | '/.lovable/oauth/consent'
     | '/build/$id'
     | '/dashboard/$id'
     | '/api/public/bridge'
@@ -205,13 +236,16 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/features'
+    | '/mcp'
     | '/pricing'
     | '/templates'
+    | '/.well-known/oauth-protected-resource'
     | '/connections'
     | '/projects'
     | '/skills'
     | '/a/$slug'
     | '/api/generate'
+    | '/.lovable/oauth/consent'
     | '/build/$id'
     | '/dashboard/$id'
     | '/api/public/bridge'
@@ -225,13 +259,16 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/features'
+    | '/mcp'
     | '/pricing'
     | '/templates'
+    | '/.well-known/oauth-protected-resource'
     | '/_authenticated/connections'
     | '/_authenticated/projects'
     | '/_authenticated/skills'
     | '/a/$slug'
     | '/api/generate'
+    | '/.lovable/oauth/consent'
     | '/_authenticated/build/$id'
     | '/_authenticated/dashboard/$id'
     | '/api/public/bridge'
@@ -246,10 +283,13 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   FeaturesRoute: typeof FeaturesRoute
+  McpRoute: typeof McpRoute
   PricingRoute: typeof PricingRoute
   TemplatesRoute: typeof TemplatesRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ASlugRoute: typeof ASlugRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicBridgeRoute: typeof ApiPublicBridgeRoute
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicCronAutomationsRoute: typeof ApiPublicCronAutomationsRoute
@@ -287,6 +327,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -299,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/templates'
       fullPath: '/templates'
       preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/connections': {
@@ -334,6 +388,13 @@ declare module '@tanstack/react-router' {
       path: '/api/generate'
       fullPath: '/api/generate'
       preLoaderRoute: typeof ApiGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/build/$id': {
@@ -412,10 +473,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   FeaturesRoute: FeaturesRoute,
+  McpRoute: McpRoute,
   PricingRoute: PricingRoute,
   TemplatesRoute: TemplatesRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ASlugRoute: ASlugRoute,
   ApiGenerateRoute: ApiGenerateRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicBridgeRoute: ApiPublicBridgeRoute,
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicCronAutomationsRoute: ApiPublicCronAutomationsRoute,

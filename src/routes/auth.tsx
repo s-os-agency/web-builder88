@@ -35,8 +35,9 @@ const REDIRECT_KEY = "b88_after_auth";
 function safePath(p?: string | null) {
   if (!p) return "/projects";
   try {
+    if (!p.startsWith("/") || p.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(p)) return "/projects";
     const u = new URL(p, window.location.origin);
-    return u.origin === window.location.origin ? u.pathname + u.search : "/projects";
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : "/projects";
   } catch { return "/projects"; }
 }
 
