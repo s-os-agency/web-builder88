@@ -16,6 +16,7 @@
 - Public apps are read via the `get_public_app` and `log_app_view` functions only; why: no anonymous read access to the projects table.
 - Generated apps reach Build88 only through `window.Build88` (injected by `sandboxHtml`) → parent `attachBridge` → `/api/public/bridge` and `/api/public/upload`; why: the opaque-origin iframe holds no session, so the parent forwards calls and the server checks the app's enabled plugins per action.
 - Live bridge calls resolve the app by slug (published + public only); preview calls need a teammate's bearer token; why: anonymous visitors must only reach public apps.
+- Keep the parent iframe bridge in an SSR-importable module, with browser operations called only from effects; why: TanStack rejects SSR-reachable `*.client.*` filenames during publishing.
 - Slack/Google use per-user App User Connectors with encrypted connection keys in `app_user_connections` (server-only, service role); integrations run as `integrations.connected_by`; why: each maker authorizes their own account and keys never reach browsers.
 - `integrations` rows are written only by server functions; why: `connected_by` must be pinned to the verified caller.
 - Uploaded files live in the private `build88-files` bucket at `<project>/<assets|uploads>/<uuid>-<name>` and are served by `/api/public/files/$` with nosniff + CSP sandbox, inline only for safe types; why: public buckets are blocked and uploads must never run script on the Build88 origin.

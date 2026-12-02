@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { LogoMark } from "@/components/b88/logo";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
-import { attachBridge } from "@/lib/bridge.client";
+import { attachBridge } from "@/lib/bridge";
 
 const getApp = createServerFn({ method: "GET" })
   .inputValidator((d: { slug: string }) => d)

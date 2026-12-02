@@ -67,12 +67,13 @@ export function attachBridge(opts: {
     if (typeof m?.b88call !== "string" || typeof m.action !== "string") return;
     const src = e.source as Window;
     const id = m.b88call;
+    const action = m.action;
     handle(opts.target, m as CallMessage)
-      .then((data) => { src.postMessage({ b88reply: id, ok: true, data }, "*"); opts.onCall?.(m.action!, true); })
+      .then((data) => { src.postMessage({ b88reply: id, ok: true, data }, "*"); opts.onCall?.(action, true); })
       .catch((err: unknown) => {
         const error = err instanceof Error ? err.message : "Request failed";
         src.postMessage({ b88reply: id, ok: false, error }, "*");
-        opts.onCall?.(m.action!, false, error);
+        opts.onCall?.(action, false, error);
       });
   };
   window.addEventListener("message", fn);

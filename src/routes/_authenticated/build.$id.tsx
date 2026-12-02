@@ -21,7 +21,7 @@ import { ChatMessage, type Msg } from "@/components/b88/chat-message";
 import { ExtensionsPanel, useSkillLibrary, type ExtTab } from "@/components/b88/extensions-panel";
 import { extractHtml, nameFromPrompt, splitReply, slugify } from "@/lib/html";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
-import { attachBridge } from "@/lib/bridge.client";
+import { attachBridge } from "@/lib/bridge";
 import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/lib/commands";
 import { PLUGINS, pluginByKey, type Plugin } from "@/lib/plugins";
 import { BUILTIN_PREFIX, BUILTIN_SKILLS } from "@/lib/skills";
