@@ -6,12 +6,13 @@ import { SiteHeader, SiteFooter } from "@/components/b88/site-header";
 import { TemplateCard, type TemplateRow } from "@/components/b88/template-card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { isTemplateAvailable } from "@/lib/publishing";
 
 export const Route = createFileRoute("/templates")({
   head: () => ({
     meta: [
       { title: "Templates — Build88" },
-      { name: "description", content: "Ready-to-use app templates built by the Build88 community. Remix them or sell your own." },
+      { name: "description", content: "Free app templates built by the Build88 community. Remix them and share your own." },
       { property: "og:title", content: "Build88 community templates" },
       { property: "og:description", content: "Jumpstart your next app with a community template." },
       { property: "og:type", content: "website" },
@@ -24,13 +25,18 @@ export const Route = createFileRoute("/templates")({
 function Templates() {
   const [cat, setCat] = useState("All");
   const navigate = useNavigate();
-  const { data = [] } = useQuery({
+  const { data = [], isPending, isError, refetch } = useQuery({
     queryKey: ["templates", "all"],
-    queryFn: async () => (await supabase.from("templates").select("id,name,description,category,price_label,uses,author_name,html").order("uses", { ascending: false })).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("templates").select("id,name,description,category,price_label,uses,author_name,html").order("uses", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).filter((t) => isTemplateAvailable(t.price_label));
+    },
   });
   const cats = ["All", ...new Set(data.map((t) => t.category))];
 
   async function use(t: TemplateRow) {
+    if (!isTemplateAvailable(t.price_label)) { toast.error("This template has no available checkout"); return; }
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) { navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
     const { data: p, error } = await supabase.from("projects").insert({ owner_id: u.user.id, name: t.name, description: t.description, html: t.html }).select("id").single();
@@ -50,9 +56,12 @@ function Templates() {
       <section className="mx-auto max-w-7xl px-5 py-12">
         <div className="flex flex-wrap gap-2">
           {cats.map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={`rounded-full border px-4 py-1.5 text-sm transition ${cat === c ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{c}</button>
+            <Button key={c} variant={cat === c ? "default" : "outline"} onClick={() => setCat(c)}>{c}</Button>
           ))}
         </div>
+        {isPending && <p className="mt-8 text-sm text-muted-foreground" role="status">Loading templates…</p>}
+        {isError && <div className="mt-8"><p role="alert">Couldn't load templates.</p><Button variant="glass" className="mt-3" onClick={() => void refetch()}>Retry</Button></div>}
+        {!isPending && !isError && data.length === 0 && <p className="mt-8 text-muted-foreground">No community templates have been published yet.</p>}
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.filter((t) => cat === "All" || t.category === cat).map((t) => (
             <TemplateCard key={t.id} t={t} action={<Button variant="hero" className="mt-4 w-full" onClick={() => use(t)}>Use template</Button>} />

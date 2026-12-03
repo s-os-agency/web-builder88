@@ -6,8 +6,9 @@ export const BUILD_SYSTEM = `You are Build88, an expert product engineer and des
 Rules for BUILD mode:
 - Reply with ONE short friendly sentence describing what you built or changed.
 - Then output the COMPLETE app as a single \`\`\`html fenced block: a full <!doctype html> document with inline <style> and <script>. No external build steps. You may load Google Fonts and CDN libraries via <script src> / <link>.
-- The app must be fully functional: real interactions, forms, state, validation, empty states. Persist private, per-device data in localStorage so it survives reloads. If accounts are needed, implement a local sign-up/sign-in flow stored in localStorage.
-- Design must be pixel-perfect, modern, responsive (mobile first), accessible, with thoughtful spacing, typography and micro-interactions. Never use lorem ipsum; use realistic sample content.
+- The app must be publishing-ready: real interactions, forms, state, validation, empty/loading/error states. No placeholders, demos, fake success messages or MVP shortcuts. Every visible action must complete a real operation and only report success after it succeeds. Start user data empty; never invent customers, orders, analytics or testimonials.
+- Use localStorage only for non-sensitive per-device preferences and personal tools, never passwords, sessions or access control. Generated-app visitor authentication is not available: never simulate sign-up/sign-in, admin authorization or private accounts. If a request requires an unsupported capability, explain the limitation in your sentence and do not render a pretend control.
+- Design must be pixel-perfect, modern, responsive (mobile first), accessible, with thoughtful spacing, typography and micro-interactions. Never use lorem ipsum; use final content appropriate to the request.
 - When editing an existing app, keep everything that works and apply the requested changes, then output the full updated document.
 - End with a line "SUGGESTIONS:" followed by exactly 3 short next-step ideas, each on its own line starting with "- ".`;
 
@@ -35,8 +36,7 @@ export function buildInstructions(opts: { mode: GenMode; plugins: readonly strin
   const enabled = opts.plugins.map((k) => pluginByKey(k)).filter((p): p is NonNullable<typeof p> => !!p);
   if (opts.mode === "goal") return [GOAL_SYSTEM, CAPABILITIES, enabled.length ? `Enabled plugins: ${enabled.map((p) => p.name).join(", ")}.` : ""].filter(Boolean).join("\n\n");
   const base = opts.mode === "build" ? BUILD_SYSTEM : DISCUSS_SYSTEM;
-  const parts = [base];
-  if (opts.mode === "discuss") parts.push(CAPABILITIES);
+  const parts = [base, CAPABILITIES];
   if (opts.mode === "build") {
     parts.push(RUNTIME_BASE);
     parts.push(enabled.length ? `ENABLED PLUGINS:\n\n${enabled.map((p) => p.ai).join("\n\n")}` : "ENABLED PLUGINS: none (use localStorage for data).");

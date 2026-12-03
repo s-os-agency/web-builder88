@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Apply publishing-readiness checklist: inspect real feature paths, correct simulated claims, run checks, record blockers in PUBLISHING_CHECKLIST.md
+
 - [x] Build88 core: landing, auth, builder, publish, dashboard, templates
 - [x] Create and apply a Lovable agent skill (user request)
 - [x] Real per-user Slack / Google Sheets / Gmail / Calendar integrations (connect, setup, test, activity)
@@ -12,10 +14,9 @@
 - [x] Browser check of builder commands, uploads, plugins and dashboard tabs
 - [x] Update marketing pages (features) for skills, plugins, commands and real integrations
 - [x] Record new architecture rules in AGENTS.md
-- [ ] Custom domains: real DNS verification (still simulated)
+- [ ] Custom domains: real routing, DNS and certificates (blocked on hosting/domain service; simulated setup removed)
 - [ ] End-to-end test of a real Slack / Google connection once sign-in is approved
-- [ ] Full /goal run check (planning + multi-step build) on a fresh app
+- [ ] Full /goal and provider-dependent workflow checks (blocked on approved connection setup and real-service verification; see PUBLISHING_CHECKLIST.md)
 - [x] Immersive world portal theme: built-in skill + one-click theme in the design panel (user request)
 - [x] Auto-name blank apps from the first request; Delete app in dashboard → Access
-- [ ] More one-click themes (e.g. editorial magazine, glass dashboard) built on the same theme system
-- [ ] Immersive portal starter template in the gallery
+- [ ] Resolve profile privacy finding (held for explicit authorization after prior skipped decision)

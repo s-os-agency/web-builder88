@@ -7,9 +7,9 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — Build88" },
-      { name: "description", content: "Start free. Upgrade when your app takes off." },
+      { name: "description", content: "Build and share apps with Build88. No subscription checkout or paid upgrade is required." },
       { property: "og:title", content: "Build88 pricing" },
-      { property: "og:description", content: "Start free. Upgrade when your app takes off." },
+      { property: "og:description", content: "Build and share apps without a Build88 subscription checkout." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -17,32 +17,23 @@ export const Route = createFileRoute("/pricing")({
   component: Pricing,
 });
 
-const PLANS = [
-  { n: "Starter", p: "$0", d: "For trying ideas", f: ["3 apps", "Build & Discuss chat", "Publish to share links", "Community templates"] },
-  { n: "Pro", p: "$25", d: "For makers shipping real apps", f: ["Unlimited apps", "Custom domains", "Analytics + AI insights", "Automations & integrations", "Sell templates"], hot: true },
-  { n: "Team", p: "$60", d: "For teams building together", f: ["Everything in Pro", "Unlimited teammates", "Roles & access control", "Priority support"] },
-];
+const INCLUDED = ["Build & Discuss chat", "App styling and version history", "Publishing to shareable links", "Free community template remixes", "Team access controls", "App analytics"];
 
 function Pricing() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <section className="bg-ocean px-5 py-20 text-center">
-        <h1 className="text-5xl font-bold md:text-6xl">Simple pricing</h1>
-        <p className="mt-4 text-lg text-muted-foreground">Start free. Upgrade when your app takes off.</p>
+        <h1 className="text-5xl font-bold md:text-6xl">Build88 access</h1>
+        <p className="mt-4 text-lg text-muted-foreground">No Build88 subscription checkout is required.</p>
       </section>
-      <section className="mx-auto grid max-w-6xl gap-5 px-5 py-16 md:grid-cols-3">
-        {PLANS.map((p) => (
-          <div key={p.n} className={`rounded-3xl border p-8 ${p.hot ? "border-primary bg-surface shadow-glow" : "border-border bg-surface/50"}`}>
-            <h3 className="text-xl font-semibold">{p.n}</h3>
-            <p className="text-sm text-muted-foreground">{p.d}</p>
-            <p className="mt-6 font-display text-5xl font-bold">{p.p}<span className="text-base font-normal text-muted-foreground">/mo</span></p>
-            <ul className="mt-6 space-y-3 text-sm">
-              {p.f.map((x) => <li key={x} className="flex gap-2"><Check className="size-4 text-primary" />{x}</li>)}
-            </ul>
-            <Button variant={p.hot ? "hero" : "glass"} className="mt-8 w-full" asChild><Link to="/auth" search={{ mode: "signup" }}>Get started</Link></Button>
-          </div>
-        ))}
+      <section className="mx-auto max-w-3xl px-5 py-16">
+        <h2 className="text-2xl font-semibold">Included in your account</h2>
+        <ul className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+          {INCLUDED.map((item) => <li key={item} className="flex gap-2"><Check className="size-4 shrink-0 text-primary" />{item}</li>)}
+        </ul>
+        <p className="mt-8 text-sm text-muted-foreground">AI generation and connected services depend on available workspace usage and service access. Build88 does not currently sell subscriptions or paid templates.</p>
+        <Button variant="hero" className="mt-8" asChild><Link to="/auth" search={{ mode: "signup" }}>Create your account</Link></Button>
       </section>
       <SiteFooter />
     </div>

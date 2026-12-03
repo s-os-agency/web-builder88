@@ -60,10 +60,10 @@ export const BUILTIN_SKILLS: SkillDef[] = [
 1. Lock the data shapes first, at the top of the script, and use them everywhere: Product { id, name, description, price, currency, category, images, variants, stock }, CartItem { productId, variant, qty }, Order { id, items, subtotal, shipping, tax, total, currency, customer, paymentMethod, status, createdAt }.
 2. Customer storefront: header with real-time search, category and price filters, a responsive product grid, a product detail view with variant selectors and stock badges, and a slide-out cart drawer with quantity controls and a live subtotal.
 3. Checkout: a clear form (name, email, phone, address), order summary with shipping and tax lines, then an order confirmation screen with the order number.
-4. Merchant admin (behind an "Admin" tab): KPI cards for Total revenue, Total orders, Average order value and Conversion rate; an inventory table with stock badges and an "Add new product" modal; an orders list filterable by status and payment method.
+4. Merchant management: only provide private, device-local management for a personal tool. Never put inventory/order writes or customer records behind a pretend "Admin" tab in a public app; secure generated-app visitor roles are not available.
 5. Money: store every amount as an integer in minor units (cents; fils for AED, so 100 AED = 10000) and format with Intl.NumberFormat. Never use floating-point math for totals.
-6. Save products and orders with Build88.db when the Cloud database plugin is on, otherwise localStorage. Emit Build88.emit("order", order) after each order so automations can notify the owner.
-7. Payments: Build88 apps can't charge cards yet. Offer "Pay on delivery" or "Bank transfer" (and label any card option clearly as a demo). NEVER ask for or store card numbers.
+6. Public Cloud records are readable by app visitors: never store customer contact details, addresses or private orders there. Collect non-sensitive order requests only if the owner has configured a real enabled integration to receive them. Emit Build88.emit("order", nonSensitiveOrderSummary) after a successful order request; do not report fulfillment or payment as complete.
+7. Payments: Build88 apps can't charge cards. NEVER render a demo card option or ask for/store card numbers. Only offer pay-on-delivery or bank transfer when the maker supplies actual fulfillment instructions; otherwise explain that checkout needs a real payment/fulfillment service and omit the checkout control.
 8. Add Open Graph title and description tags for sharing.`,
   },
   {
@@ -75,8 +75,8 @@ export const BUILTIN_SKILLS: SkillDef[] = [
   {
     key: "onboarding",
     title: "Delightful onboarding",
-    description: "First-run tours, checklists and sample data.",
-    instructions: "Add a first-run experience: a short welcome, a 3-step checklist of key actions, realistic sample data the user can clear, and contextual tips that can be dismissed.",
+    description: "First-run tours and checklists connected to real actions.",
+    instructions: "Add a first-run experience: a short welcome, a 3-step checklist connected to real actions, and contextual tips that can be dismissed. Start user data empty; never populate fake customers, orders or analytics. Mark checklist items complete only after the underlying action succeeds.",
   },
   {
     key: "dark-mode",
@@ -100,14 +100,14 @@ export const BUILTIN_SKILLS: SkillDef[] = [
   {
     key: "game-studio",
     title: "Browser game studio",
-    description: "Playable 2D/3D browser games with a strong hook, scoring and a demo autopilot.",
+    description: "Playable 2D/3D browser games with a strong hook, scoring and replayability.",
     collection: CATALOG,
     instructions: `Build a polished, playable browser game:
 - Engine: plain <canvas> 2D for arcade/puzzle games; Babylon.js (https://cdn.babylonjs.com/babylon.js) for 3D. Use a requestAnimationFrame loop with a fixed-timestep update (e.g. 60 updates/s) separate from rendering, and pause when the tab is hidden.
 - Keep game state in one object and game rules in pure functions (update(state, input, dt)), separate from drawing.
 - The 30-second hook: real action within 15 seconds, a first reward within 60 seconds, and a complete micro-loop (play → reward → upgrade/retry) within 3 minutes.
 - Screens: title, how-to-play, game, pause, game over with score, best score and "Play again". Keyboard AND touch controls (on-screen buttons on mobile), sound effects with a mute toggle (Web Audio, no external files needed).
-- Add a deterministic demo mode: when the URL has ?demo, an AutoPilot plays the game by itself with a seeded random generator, so the game can be previewed hands-free.
+- Deliver the actual playable game, not an autopilot demo or visual mockup; every start, pause and retry control must work.
 - Retention: save best score and progress in localStorage, add a daily challenge with a seeded level and a streak counter. When the Cloud database plugin is on, add a global leaderboard with Build88.db.
 - Strong game feel: screen shake, particles, easing, juicy feedback on hits and wins, and difficulty that ramps up smoothly.`,
   },

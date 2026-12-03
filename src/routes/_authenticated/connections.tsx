@@ -67,7 +67,7 @@ function Connections() {
                       </div>
                       <div className="mt-auto pt-5">
                         {!s?.available ? (
-                          <p className="rounded-lg bg-surface-2/60 p-3 text-xs text-muted-foreground">Coming soon — a workspace admin needs to switch on {c.name} for Build88.</p>
+                          <p className="rounded-lg bg-surface-2/60 p-3 text-xs text-muted-foreground">Unavailable: workspace connection setup for {c.name} has not been approved.</p>
                         ) : s.connected ? (
                           <div className="flex flex-wrap items-center gap-3">
                             {s.reconnectRequired ? (

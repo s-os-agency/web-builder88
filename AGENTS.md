@@ -23,3 +23,5 @@
 - Slash commands, goal plans and built-in skills/plugins are plain data in `src/lib/commands.ts`, `skills.ts`, `plugins.ts`; AI instructions are assembled in `src/lib/prompt.ts`; why: one testable place for what the AI and the chat understand.
 - Scheduled automations run from an hourly backend schedule calling `/api/public/cron/automations` (cron secret); why: no in-process timers on workers.
 - Assistants (MCP) reach Build88 at /mcp with tools in src/lib/mcp/ and OAuth consent at /.lovable/oauth/consent; why: outside AI clients act as the signed-in user under RLS.
+- Template availability is decided by `src/lib/publishing.ts` and all gallery paths use it; why: only free remixes have a real fulfillment path until payment checkout exists.
+- Apply `PUBLISHING_CHECKLIST.md` before declaring release readiness, recording runtime evidence separately from source inspection; why: successful compilation alone does not verify real feature fulfillment.

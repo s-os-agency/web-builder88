@@ -88,7 +88,7 @@ function Dashboard() {
             {tab === "analytics" && <Analytics id={id} />}
             {tab === "team" && <Team id={id} isOwner={role === "owner"} />}
             {tab === "access" && <Access project={project} onChange={refetch} isOwner={role === "owner"} />}
-            {tab === "domain" && <Domain project={project} onChange={refetch} />}
+            {tab === "domain" && <Domain project={project} />}
             {tab === "integrations" && <IntegrationsPanel projectId={id} projectName={project.name} canEdit={canEdit} />}
             {tab === "automations" && <AutomationsPanel projectId={id} canEdit={canEdit} />}
             {tab === "data" && <DataPanel projectId={id} canEdit={canEdit} />}
@@ -189,7 +189,11 @@ function Team({ id, isOwner }: { id: string; isOwner: boolean }) {
           <li key={m.id} className="flex items-center justify-between py-3 text-sm">
             <span>{m.email}</span>
             <span className="flex items-center gap-3 text-muted-foreground capitalize">{m.role}
-              {isOwner && <button aria-label="Remove" onClick={async () => { await supabase.from("project_members").delete().eq("id", m.id); refetch(); }}><Trash2 className="size-4 hover:text-destructive" /></button>}
+              {isOwner && <Button variant="ghost" size="icon" aria-label="Remove teammate" onClick={async () => {
+                const { error } = await supabase.from("project_members").delete().eq("id", m.id);
+                if (error) { toast.error("Couldn't remove teammate"); return; }
+                void refetch();
+              }}><Trash2 className="size-4" /></Button>}
             </span>
           </li>
         ))}
@@ -255,29 +259,14 @@ function Access({ project, onChange, isOwner }: { project: P; onChange: () => vo
   );
 }
 
-function Domain({ project, onChange }: { project: P; onChange: () => void }) {
-  const [d, setD] = useState(project.custom_domain ?? "");
+function Domain({ project }: { project: P }) {
   return (
-    <Card title="Custom domain" desc="Point your own domain at your app.">
-      <form className="flex flex-col gap-2 sm:flex-row" onSubmit={async (e) => {
-        e.preventDefault();
-        const v = d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-        await supabase.from("projects").update({ custom_domain: v || null }).eq("id", project.id);
-        onChange(); toast.success("Domain saved");
-      }}>
-        <Input placeholder="app.yourdomain.com" value={d} onChange={(e) => setD(e.target.value)} className="h-10 flex-1" />
-        <Button variant="hero" type="submit">Save</Button>
-      </form>
-      {project.custom_domain && (
-        <div className="mt-5 rounded-xl border border-border bg-background p-4 text-sm">
-          <p className="font-medium">Add this record at your domain provider</p>
-          <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs text-muted-foreground">
-            <span>Type</span><span>Name</span><span>Value</span>
-            <span className="text-foreground">CNAME</span><span className="text-foreground">{project.custom_domain.split(".")[0]}</span><span className="truncate text-foreground">apps.build88.app</span>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">Status: <span className="text-chart-4">Waiting for DNS</span> — changes can take a few hours.</p>
-        </div>
-      )}
+    <Card title="App address">
+      <p className="text-sm text-muted-foreground">Custom-domain hosting is not connected. A saved domain name does not route traffic to this app.</p>
+      {project.custom_domain && <p className="mt-3 break-all text-sm">Previously saved, not connected: {project.custom_domain}</p>}
+      {project.published && project.visibility === "public" && project.slug ? (
+        <Button variant="glass" asChild className="mt-4"><a href={`/a/${project.slug}`} target="_blank" rel="noopener noreferrer"><Globe />Open published app</a></Button>
+      ) : <p className="mt-4 text-sm text-muted-foreground">Publish the app to get its working Build88 address.</p>}
     </Card>
   );
 }
@@ -285,23 +274,28 @@ function Domain({ project, onChange }: { project: P; onChange: () => void }) {
 function PublishTemplate({ project }: { project: P }) {
   const [desc, setDesc] = useState(project.description ?? "");
   const [cat, setCat] = useState("Productivity");
-  const [price, setPrice] = useState("Free");
+  const [publishing, setPublishing] = useState(false);
   return (
-    <Card title="Share as a template" desc="Let the community start from your app. Set a price label if you'd like to sell it.">
+    <Card title="Share as a template" desc="Share your app as a free template the community can remix.">
       {!project.html ? <p className="text-sm text-muted-foreground">Build your app first.</p> : (
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={async (e) => {
           e.preventDefault();
+          if (publishing || !project.html) return;
+          setPublishing(true);
+          try {
           const { data: u } = await supabase.auth.getUser();
-          const { data: prof } = await supabase.from("profiles").select("display_name").eq("id", u.user!.id).maybeSingle();
-          const { error } = await supabase.from("templates").insert({ author_id: u.user!.id, author_name: prof?.display_name ?? "A maker", name: project.name, description: desc, category: cat, html: project.html!, price_label: price || "Free" });
+          if (!u.user) { toast.error("Sign in to publish a template"); return; }
+          const { data: prof } = await supabase.from("profiles").select("display_name").eq("id", u.user.id).maybeSingle();
+          const { error } = await supabase.from("templates").insert({ author_id: u.user.id, author_name: prof?.display_name ?? "A maker", name: project.name, description: desc.trim(), category: cat, html: project.html, price_label: "Free" });
           if (error) toast.error("Couldn't publish template"); else toast.success("Template published to the gallery");
+          } catch { toast.error("Couldn't publish template"); }
+          finally { setPublishing(false); }
         }}>
           <Input required placeholder="Short description" value={desc} onChange={(e) => setDesc(e.target.value)} className="h-10 sm:col-span-2" />
           <select value={cat} onChange={(e) => setCat(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
             {["Productivity", "Finance", "Lifestyle", "Business", "Education", "Fun"].map((c) => <option key={c}>{c}</option>)}
           </select>
-          <Input placeholder="Price label, e.g. Free or $9" value={price} onChange={(e) => setPrice(e.target.value)} className="h-10" />
-          <Button variant="hero" type="submit" className="sm:col-span-2">Publish template</Button>
+          <Button variant="hero" type="submit" disabled={publishing || !desc.trim()} className="sm:col-span-2">{publishing ? "Publishing…" : "Publish free template"}</Button>
         </form>
       )}
     </Card>

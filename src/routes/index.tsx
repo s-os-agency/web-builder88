@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FEATURES } from "@/lib/features";
 import { supabase } from "@/integrations/supabase/client";
 import { TemplateCard } from "@/components/b88/template-card";
+import { isTemplateAvailable } from "@/lib/publishing";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,7 +32,11 @@ const STEPS = [
 function Home() {
   const { data: templates } = useQuery({
     queryKey: ["templates", "home"],
-    queryFn: async () => (await supabase.from("templates").select("id,name,description,category,price_label,uses,author_name,html").order("uses", { ascending: false }).limit(3)).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("templates").select("id,name,description,category,price_label,uses,author_name,html").eq("price_label", "Free").order("uses", { ascending: false }).limit(3);
+      if (error) throw error;
+      return (data ?? []).filter((t) => isTemplateAvailable(t.price_label));
+    },
   });
   return (
     <div className="min-h-screen">
@@ -50,7 +55,7 @@ function Home() {
           </p>
           <div className="mt-10"><PromptBox /></div>
           <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {["Data stored safely", "Logins built in", "Live in one click"].map((x) => (
+            {["Cloud data plugin", "Team access controls", "Live in one click"].map((x) => (
               <span key={x} className="flex items-center gap-1.5"><Check className="size-4 text-primary" />{x}</span>
             ))}
           </div>

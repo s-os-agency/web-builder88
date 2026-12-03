@@ -214,13 +214,19 @@ function Builder() {
     const content = message || (newHtml ? "Your app is ready. Take a look!" : full || "No response.");
     let built = false;
     if (newHtml && /<\/html>/i.test(newHtml)) {
-      built = true;
-      setHtml(newHtml);
-      htmlRef.current = newHtml;
-      setMobileTab("preview");
-      await supabase.from("projects").update({ html: newHtml, updated_at: new Date().toISOString() }).eq("id", id);
-      await supabase.from("project_versions").insert({ project_id: id, html: newHtml, prompt: (o.display ?? o.prompt).slice(0, 500) });
-      qc.invalidateQueries({ queryKey: ["versions", id] });
+      const { error: saveError } = await supabase.from("projects").update({ html: newHtml, updated_at: new Date().toISOString() }).eq("id", id);
+      if (saveError) {
+        toast.error("Couldn't save the build. Your saved app has not changed.");
+      } else {
+        const { error: versionError } = await supabase.from("project_versions").insert({ project_id: id, html: newHtml, prompt: (o.display ?? o.prompt).slice(0, 500) });
+        if (versionError) toast.error("The app was saved, but its history version couldn't be saved.");
+        built = !versionError;
+        setHtml(newHtml);
+        htmlRef.current = newHtml;
+        setMobileTab("preview");
+        void refetch();
+        qc.invalidateQueries({ queryKey: ["versions", id] });
+      }
     } else if (newHtml) {
       toast.error("The build was cut short. Try again or ask for a smaller change.");
     }
@@ -280,7 +286,8 @@ function Builder() {
     setGoalRunningId(row.id);
     const n = goal.steps.length;
     for (let i = 0; i < n; i++) {
-      const step = goal.steps[i]!;
+      const step = goal.steps[i];
+      if (!step) break;
       if (goalStop.current) { goal.steps.slice(i).forEach((s) => (s.status = "stopped")); break; }
       step.status = "running";
       await saveGoal(row.id, goal);
@@ -304,18 +311,25 @@ function Builder() {
   }
 
   async function restore(h: string, note: string) {
+    const { error } = await supabase.from("projects").update({ html: h }).eq("id", id);
+    if (error) throw new Error("Couldn't restore the app");
+    const { error: versionError } = await supabase.from("project_versions").insert({ project_id: id, html: h, prompt: note });
+    if (versionError) toast.error("App restored, but the history entry couldn't be saved");
     setHtml(h);
     htmlRef.current = h;
-    await supabase.from("projects").update({ html: h }).eq("id", id);
-    await supabase.from("project_versions").insert({ project_id: id, html: h, prompt: note });
+    void refetch();
     qc.invalidateQueries({ queryKey: ["versions", id] });
   }
 
   async function undo() {
     const { data } = await supabase.from("project_versions").select("html").eq("project_id", id).order("created_at", { ascending: false }).limit(2);
     if (!data || data.length < 2) { toast.info("There's no earlier version to go back to."); return; }
-    await restore(data[1]!.html, "Undid the last change");
-    toast.success("Went back to the previous version");
+    const previous = data[1];
+    if (!previous) return;
+    try {
+      await restore(previous.html, "Undid the last change");
+      toast.success("Went back to the previous version");
+    } catch { toast.error("Couldn't restore the previous version"); }
   }
 
   async function enablePlugin(p: Plugin) {
@@ -396,9 +410,11 @@ function Builder() {
   }
 
   async function saveStyle(s: AppStyle) {
-    await supabase.from("projects").update({ style: s }).eq("id", id);
+    const { error } = await supabase.from("projects").update({ style: s }).eq("id", id);
+    if (error) { toast.error("Couldn't save your style"); return false; }
     refetch();
     toast.success("Style saved");
+    return true;
   }
 
   async function saveName() {
@@ -567,7 +583,7 @@ function Builder() {
                 projectId={id}
                 value={style}
                 onSave={saveStyle}
-                onApply={async (s) => { await saveStyle(s); setStyleOpen(false); void runAI({ prompt: "Restyle the app using my updated style settings (colors, font, layout and reference image). Keep all functionality.", mode: "build", styleOverride: s }); }}
+                onApply={async (s) => { if (!(await saveStyle(s))) return; setStyleOpen(false); void runAI({ prompt: "Restyle the app using my updated style settings (colors, font, layout and reference image). Keep all functionality.", mode: "build", styleOverride: s }); }}
               />
             )}
           </div>
@@ -577,7 +593,7 @@ function Builder() {
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader><SheetTitle>Version history</SheetTitle></SheetHeader>
-          <Versions projectId={id} onRestore={async (h) => { await restore(h, "Restored an earlier version"); setHistoryOpen(false); toast.success("Version restored"); }} />
+          <Versions projectId={id} onRestore={async (h) => { try { await restore(h, "Restored an earlier version"); setHistoryOpen(false); toast.success("Version restored"); } catch { toast.error("Couldn't restore the version"); } }} />
         </SheetContent>
       </Sheet>
 
@@ -649,7 +665,8 @@ function PublishDialog({ open, onOpenChange, project, onChange }: { open: boolea
     onChange();
   }
   async function toggle(v: boolean) {
-    await supabase.from("projects").update({ published: v, visibility: v ? "public" : "private" }).eq("id", project.id);
+    const { error } = await supabase.from("projects").update({ published: v, visibility: v ? "public" : "private" }).eq("id", project.id);
+    if (error) { toast.error("Couldn't change app access"); return; }
     onChange();
   }
   return (
@@ -660,14 +677,14 @@ function PublishDialog({ open, onOpenChange, project, onChange }: { open: boolea
           <div className="space-y-4">
             <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-2 pl-3">
               <span className="flex-1 truncate font-mono text-sm">{url}</span>
-              <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(url); toast.success("Link copied"); }}><Copy /></Button>
+              <Button size="sm" variant="ghost" aria-label="Copy app link" onClick={async () => { try { await navigator.clipboard.writeText(url); toast.success("Link copied"); } catch { toast.error("Couldn't copy the link"); } }}><Copy /></Button>
               <Button size="sm" variant="ghost" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink /></a></Button>
             </div>
             <label className="flex items-center justify-between rounded-xl border border-border p-3 text-sm">
               Public — anyone with the link can use it
               <Switch checked={live} onCheckedChange={toggle} />
             </label>
-            <p className="text-xs text-muted-foreground">New builds go live automatically. Manage domain, team and analytics in the dashboard.</p>
+             <p className="text-xs text-muted-foreground">New saved builds go live automatically. Manage team access and analytics in the dashboard.</p>
           </div>
         ) : (
           <div className="space-y-4">
