@@ -19,4 +19,4 @@
 - [ ] Full /goal and provider-dependent workflow checks (blocked on approved connection setup and real-service verification; see PUBLISHING_CHECKLIST.md)
 - [x] Immersive world portal theme: built-in skill + one-click theme in the design panel (user request)
 - [x] Auto-name blank apps from the first request; Delete app in dashboard → Access
-- [ ] Resolve profile privacy finding (held for explicit authorization after prior skipped decision)
+- [x] Resolve profile privacy finding (restricted profile reads to own profile or shared-app integration connectors; verified with fresh scan)

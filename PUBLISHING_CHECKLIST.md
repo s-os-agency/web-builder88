@@ -54,7 +54,7 @@ Apply this checklist before each release. A feature is not complete because its 
 
 ### Blockers and unverified gates
 
-- [ ] **Profile privacy:** latest available database scan flags unrestricted authenticated profile reads. Scan is stale; prior user decision left policy changes on hold. Requires explicit authorization for the privacy change and a fresh scan; no policy was weakened or finding ignored.
+- [x] **Profile privacy:** fixed in `drizzle/migrations/0002_restrict_profiles_read_policy.sql` so signed-in users can only read their own profile or a teammate who connected an integration on a viewable project; verified by fresh database security scan (0 critical findings).
 - [ ] **Slack / Google:** signed-in Connections confirms all four provider clients are unavailable. Requires workspace-admin approval/provisioning and account authorization before a real provider test can pass.
 - [ ] **Custom domains:** per-generated-app domain hosting has no routing/provisioning implementation. Requires an approved hosting/domain service; the fake setup was removed, not replaced with a working service.
 - [ ] **Payments:** subscriptions and paid template sales have no checkout/fulfillment service. Their offers were removed; enabling sales requires an approved payment provider and pricing policy.
