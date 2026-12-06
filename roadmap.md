@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add Plan and Goal to home and first app-building page; verify real plan persistence, goal completion, and phone layout.
+
 - [x] Apply publishing-readiness checklist: inspect real feature paths, correct simulated claims, run checks, record blockers in PUBLISHING_CHECKLIST.md
 
 - [x] Build88 core: landing, auth, builder, publish, dashboard, templates
