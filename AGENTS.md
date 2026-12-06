@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Build88 architecture
+- App emails use the managed `sendTemplateEmail` helper from feature-specific server code, with event-derived idempotency keys; why: delivery, suppression and unsubscribe handling belong to the managed service, not a local queue or generic send endpoint.
 - Initial Build/Plan/Goal selections use `firstPrompt` and the builder's existing command handler; why: first-page requests must follow the same plan-only and goal execution paths as chat commands.
 - AI generation streams from the server route `/api/generate`, which verifies the bearer token and project edit rights itself; why: server routes skip server-fn middleware.
 - Generated apps render only through `sandboxHtml()` in iframes without `allow-same-origin`; why: srcdoc would otherwise inherit the app origin and its login session.

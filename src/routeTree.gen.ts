@@ -30,6 +30,7 @@ import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
 import { Route as ApiPublicCronAutomationsRouteImport } from './routes/api/public/cron/automations'
 import { Route as ApiPublicFilesSplatRouteImport } from './routes/api/public/files.$'
 import { Route as ApiPublicOauthReturnRouteImport } from './routes/api/public/oauth/return'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -139,6 +140,12 @@ const ApiPublicOauthReturnRoute = ApiPublicOauthReturnRouteImport.update({
   path: '/api/public/oauth/return',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
   '/api/public/files/$': typeof ApiPublicFilesSplatRoute
   '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -183,6 +191,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
   '/api/public/files/$': typeof ApiPublicFilesSplatRoute
   '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -207,6 +216,7 @@ export interface FileRoutesById {
   '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
   '/api/public/files/$': typeof ApiPublicFilesSplatRoute
   '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/automations'
     | '/api/public/files/$'
     | '/api/public/oauth/return'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/automations'
     | '/api/public/files/$'
     | '/api/public/oauth/return'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -276,6 +288,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/automations'
     | '/api/public/files/$'
     | '/api/public/oauth/return'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -295,6 +308,7 @@ export interface RootRouteChildren {
   ApiPublicCronAutomationsRoute: typeof ApiPublicCronAutomationsRoute
   ApiPublicFilesSplatRoute: typeof ApiPublicFilesSplatRoute
   ApiPublicOauthReturnRoute: typeof ApiPublicOauthReturnRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -446,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -486,6 +507,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronAutomationsRoute: ApiPublicCronAutomationsRoute,
   ApiPublicFilesSplatRoute: ApiPublicFilesSplatRoute,
   ApiPublicOauthReturnRoute: ApiPublicOauthReturnRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

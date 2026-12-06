@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Prepare builder88.io managed app-email sender, branded notification template, and protected template previews.
+- [ ] Verify live app-email delivery (blocked on sender-domain DNS verification; notification triggers are not selected yet).
+
 - [x] Add Plan and Goal to home and first app-building page; verify real plan persistence, goal completion, and phone layout.
 
 - [x] Apply publishing-readiness checklist: inspect real feature paths, correct simulated claims, run checks, record blockers in PUBLISHING_CHECKLIST.md
