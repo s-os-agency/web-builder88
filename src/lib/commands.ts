@@ -7,6 +7,15 @@ export type CommandName =
   | "undo" | "history" | "style" | "publish" | "code" | "preview"
   | "connect" | "extensions" | "clear" | "help";
 
+export type StartMode = "build" | "plan" | "goal";
+
+/** Carry the first-page selection through navigation to the existing command handler. */
+export function firstPrompt(text: string, mode: StartMode): string {
+  const prompt = text.trim();
+  if (!prompt || prompt.startsWith("/") || mode === "build") return prompt;
+  return `/${mode} ${prompt}`;
+}
+
 export type CommandDef = {
   name: CommandName;
   hint?: string;

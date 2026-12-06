@@ -1,5 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { commandMenu, goalProgress, parseCommand, parseGoalPlan } from "@/lib/commands";
+import { commandMenu, firstPrompt, goalProgress, parseCommand, parseGoalPlan } from "@/lib/commands";
+
+describe("first-page starting modes", () => {
+  it("routes Plan to the plan command", () => {
+    expect(parseCommand(firstPrompt(" A booking app ", "plan"))).toEqual({ kind: "command", name: "plan", param: null, arg: "A booking app" });
+  });
+  it("routes Goal to the goal command", () => {
+    expect(parseCommand(firstPrompt("A booking app", "goal"))).toEqual({ kind: "command", name: "goal", param: null, arg: "A booking app" });
+  });
+  it("keeps Build as a plain prompt", () => {
+    expect(firstPrompt(" A booking app ", "build")).toBe("A booking app");
+  });
+  it("preserves an explicit command instead of nesting it", () => {
+    expect(firstPrompt("/plan A booking app", "goal")).toBe("/plan A booking app");
+  });
+  it("does not launch an empty request", () => {
+    expect(firstPrompt("   ", "plan")).toBe("");
+  });
+});
 
 describe("slash commands", () => {
   it("leaves plain messages alone", () => {

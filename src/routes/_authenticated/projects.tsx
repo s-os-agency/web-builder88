@@ -7,6 +7,8 @@ import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { nameFromPrompt } from "@/lib/html";
+import { StartModeSelector } from "@/components/b88/start-mode";
+import { firstPrompt, type StartMode } from "@/lib/commands";
 
 export const Route = createFileRoute("/_authenticated/projects")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
@@ -29,6 +31,7 @@ function Projects() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const [idea, setIdea] = useState("");
+  const [mode, setMode] = useState<StartMode>("build");
   const started = useRef(false);
   const { data: projects, isLoading } = useQuery({
     queryKey: ["projects"],
@@ -53,9 +56,10 @@ function Projects() {
       <main className="mx-auto max-w-7xl px-5 py-10">
         <div className="rounded-3xl border border-border bg-ocean p-6 md:p-10">
           <h1 className="text-3xl font-bold md:text-4xl">What will you build today?</h1>
-          <form onSubmit={(e) => { e.preventDefault(); if (idea.trim()) create(idea.trim()); }} className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <input value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. A booking app for my barber shop" className="h-12 flex-1 rounded-full border border-border bg-background/70 px-5 outline-none focus:border-primary" />
-            <Button variant="hero" size="xl" type="submit"><Sparkle /> Build it</Button>
+          <div className="mt-5"><StartModeSelector mode={mode} onChange={setMode} /></div>
+          <form onSubmit={(e) => { e.preventDefault(); const p = firstPrompt(idea, mode); if (p) create(p); }} className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <input value={idea} onChange={(e) => setIdea(e.target.value)} aria-label="Describe your app" placeholder="e.g. A booking app for my barber shop" className="h-12 min-w-0 flex-1 rounded-full border border-border bg-background/70 px-5 outline-none focus:border-primary" />
+            <Button variant="hero" size="xl" type="submit" disabled={!idea.trim()}><Sparkle /> {mode === "plan" ? "Create plan" : mode === "goal" ? "Start goal" : "Build it"}</Button>
           </form>
         </div>
 

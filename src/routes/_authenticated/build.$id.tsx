@@ -133,7 +133,7 @@ function Builder() {
   useEffect(() => {
     if (initialPrompt && project && savedMsgs && savedMsgs.length === 0 && !autoSent.current) {
       autoSent.current = true;
-      void runAI({ prompt: initialPrompt, mode: "build" });
+      void handleSubmit(initialPrompt, []);
     }
   }, [initialPrompt, project, savedMsgs]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Build88 architecture
+- Initial Build/Plan/Goal selections use `firstPrompt` and the builder's existing command handler; why: first-page requests must follow the same plan-only and goal execution paths as chat commands.
 - AI generation streams from the server route `/api/generate`, which verifies the bearer token and project edit rights itself; why: server routes skip server-fn middleware.
 - Generated apps render only through `sandboxHtml()` in iframes without `allow-same-origin`; why: srcdoc would otherwise inherit the app origin and its login session.
 - Project access goes through the `project_role` / `can_view_project` / `can_edit_project` SQL helpers; why: one place for owner + teammate rules.
