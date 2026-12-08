@@ -1,0 +1,661 @@
+{
+  "meta": {
+    "name": "Builder88",
+    "package": "@ws-qi95b3kyor1f2ntymfky/6b82c6d1-a786-4aaa-9e43-fa078d75df2b",
+    "version": "1.0.0",
+    "framework": "react",
+    "css_framework": "tailwind",
+    "starter_template": "custom_design_system_tailwind",
+    "theme_files": [
+      "src/lib/themes.ts",
+      "src/styles.css"
+    ],
+    "source_type": "local",
+    "source_manifest": {
+      "#enrichment": "201c6a490f0575dd1c3e725054184f4330a79067e3649f2dd88813e818e539e0",
+      ".agents/skills/build88-conventions/SKILL.md": "5226c01964ac4363c57d679e3acef303",
+      ".agents/skills/single-file-apps/SKILL.md": "b86df3f8b46167b937ddc88d5bfc2b6b",
+      ".gitignore": "6d9e901a692b46a83707c245fb03bc91",
+      ".lovable/mcp/manifest.json": "5a077969e680e0c10714437c06272e0e",
+      ".lovable/plan/build88-ai-app-builder-2026-11-09.md": "4348eb5e8109ec55c432e71d518525aa",
+      ".lovable/project.json": "69fae1000db735d06af9a8a59d9bd676",
+      ".prettierignore": "7279a476f196a2da5f7edd18db568dc6",
+      ".prettierrc": "185ef0234746ab738ac1ab6cec5e2bd9",
+      "AGENTS.md": "788bfc5524c4725c8a10d03f3e16c651",
+      "PUBLISHING_CHECKLIST.md": "8376e526c81e1029518ef1f962b4be2a",
+      "README.md": "15ccc2c959c0bff2136261ce044c418f",
+      "bunfig.toml": "44f440fc23b426e3176ee72e92f8f9f0",
+      "components.json": "30d3d035361ce807021f5c54620962e9",
+      "drizzle.config.ts": "011f5bf89dcf3d5f2257ad47bad2245b",
+      "drizzle/migrations/0000_build88_schema.sql": "bff33fb3e4d5a6e1b95a32d99b6ffe0a",
+      "drizzle/migrations/0001_real_integrations_skills_plugins_uploads.sql": "85ce13340a5d1aaffd67fa29f7eebfd8",
+      "drizzle/migrations/0002_restrict_profiles_read_policy.sql": "147956456818127a018d356b631bf0bf",
+      "drizzle/migrations/meta/0000_snapshot.json": "c22475e40f041c94935e8e7385d380ce",
+      "drizzle/migrations/meta/0001_snapshot.json": "48d2785b19ca04f6f6f5a2cdc4997da8",
+      "drizzle/migrations/meta/0002_snapshot.json": "78cbf0f2a873418d378390a2351a37da",
+      "drizzle/migrations/meta/_journal.json": "3ec899f5c4ef9f45eccbb46cf8412852",
+      "drizzle/schema.ts": "a60267d05d7dd11572f02686241f37c6",
+      "eslint.config.js": "345bdd57e188e0e4525edcd00e5003f5",
+      "package.json": "604f7c80bd9e94e98bb2162c396e5757",
+      "public/favicon.ico": "9f504444f85a5af2eef9264b02ae40be",
+      "public/robots.txt": "f9dff89adf98833e676de2205921996a",
+      "roadmap.md": "7425f0d954533e38d73b2ee959feb1ae",
+      "src/ai-gateway.types.ts": "0a11dcb04c06fbe90382a1d2f35e3e30",
+      "src/components/b88/app-shell.tsx": "3baac407da1379e55b42735e34045fe4",
+      "src/components/b88/automations-panel.tsx": "0512bfdcb51b9cb9cae98a5c12cba078",
+      "src/components/b88/chat-message.tsx": "96553148a750d8e1a86ace753eea33cc",
+      "src/components/b88/composer.tsx": "82c9d8c893aa4e2dabea1f4db14b6e13",
+      "src/components/b88/data-panel.tsx": "6a9f69e33b5e5145a1c9ee5cb1e74e2b",
+      "src/components/b88/extensions-panel.tsx": "7c7564280783e05a9bbc8d759afd1d9c",
+      "src/components/b88/integrations-panel.tsx": "5641dd56cd4ff30e479f77c113947664",
+      "src/components/b88/logo.tsx": "88e23f6f598fa000ae29bf30d782dcc5",
+      "src/components/b88/plugin-icon.tsx": "cb86ec04d735493523d562673506e15c",
+      "src/components/b88/prompt-box.tsx": "7c640f919d40b1fad4945521d3f3e4c2",
+      "src/components/b88/site-header.tsx": "6511be821dc298a32b8a31c832a5ebab",
+      "src/components/b88/start-mode.tsx": "7b00126baec830b290a2e9adc3d95de6",
+      "src/components/b88/style-panel.tsx": "00e0819c49dc06c8c4952382378db647",
+      "src/components/b88/template-card.tsx": "2d18be95eb6997c7f5d6e967a737c208",
+      "src/components/b88/use-connect.ts": "711211f626557e6102ca0969c1b891b6",
+      "src/components/ui/accordion.tsx": "55f9dda62b4e3913c9b23e5015a86aef",
+      "src/components/ui/alert-dialog.tsx": "96350e949e9b7b674545430a410ab89c",
+      "src/components/ui/alert.tsx": "f993d7e96b1e25ce50e68ed97e11d2a8",
+      "src/components/ui/aspect-ratio.tsx": "c5c364545e1b25a94e9e752cd67ad048",
+      "src/components/ui/avatar.tsx": "72989cd32f72c4122802540ef32525a5",
+      "src/components/ui/badge.tsx": "81cade001fc4260f9943e18dcd79449b",
+      "src/components/ui/breadcrumb.tsx": "bb9ac254f12662b20d5d50b84308bf3a",
+      "src/components/ui/button.tsx": "403a2aafa8cbacc62d0c9b25171cb232",
+      "src/components/ui/calendar.tsx": "d849cc610e2683271f3f1c47d093cf30",
+      "src/components/ui/card.tsx": "d6c48ea36221b9cdc3576d305d12d5d5",
+      "src/components/ui/carousel.tsx": "e324c68ae00cd5aed49317638abd429a",
+      "src/components/ui/chart.tsx": "6a3baf94f2e89f1f97d4d7a28f3622d2",
+      "src/components/ui/checkbox.tsx": "f78aac270ca482c8c2cb907ef6260462",
+      "src/components/ui/collapsible.tsx": "767631bbc344945c236f185f4078d71d",
+      "src/components/ui/command.tsx": "014782599cc838b021ec68b07ad4ea02",
+      "src/components/ui/context-menu.tsx": "3ba8244ea23df34a1dba92f3a1230dad",
+      "src/components/ui/dialog.tsx": "ef4fe8e7de8675730afe3d633b260e09",
+      "src/components/ui/drawer.tsx": "8be333e8fd8e42576b1b5f72f07f4337",
+      "src/components/ui/dropdown-menu.tsx": "28d6e98d3c7811fc0514bfa69416f087",
+      "src/components/ui/form.tsx": "1b0aa6302b9017ea2a1307c22a1d2983",
+      "src/components/ui/hover-card.tsx": "1442794c5ca2a78d69e4e613b315ed3d",
+      "src/components/ui/input-otp.tsx": "65625f2f1c4d731a760aeed7b54459d1",
+      "src/components/ui/input.tsx": "1d4cc52a4cd8afb3e18e45bda942bb8a",
+      "src/components/ui/label.tsx": "7e35df4ca8edd0835efd97ca7937ef92",
+      "src/components/ui/menubar.tsx": "3c4121a1e78d3f424a7295381a8997d3",
+      "src/components/ui/navigation-menu.tsx": "e85351147a02b29577ff83d188b63c24",
+      "src/components/ui/pagination.tsx": "fac6cdbb4bbf78b273d85cd36d6cbb49",
+      "src/components/ui/popover.tsx": "f18aa1da2144f25ee60795c539c51bcd",
+      "src/components/ui/progress.tsx": "55c462e5c9dd678dcf2c0c510b014ac4",
+      "src/components/ui/radio-group.tsx": "0e1ace237a5da3197e3eb1e6683faba9",
+      "src/components/ui/resizable.tsx": "d9fcb9203c749fcab4e125a99bb12a86",
+      "src/components/ui/scroll-area.tsx": "87b65d3eb26f2b02ff35a7acea585ba5",
+      "src/components/ui/select.tsx": "31ea1bbd6671833b010b2e852c8a55d0",
+      "src/components/ui/separator.tsx": "433d163c4ffa00b59398a0c293198b5e",
+      "src/components/ui/sheet.tsx": "0221fbf97b69611b47fcbc10bb27669a",
+      "src/components/ui/sidebar.tsx": "83c1623eb50ebc370d7b1b84a542e369",
+      "src/components/ui/skeleton.tsx": "41b182e6e2fc3805960d41e767d4a972",
+      "src/components/ui/slider.tsx": "4752f1bfa26426988d325599e01c335b",
+      "src/components/ui/sonner.tsx": "97f59f60be3413196d095fcbf7383216",
+      "src/components/ui/switch.tsx": "82f5d8b0c59bb7ff305caa9f502e79ff",
+      "src/components/ui/table.tsx": "7cc889989d53894b659903c73aded96e",
+      "src/components/ui/tabs.tsx": "56e725558c2ce72c18243bf51717f385",
+      "src/components/ui/textarea.tsx": "c7aad96fb9545210d53135a96c76ed6b",
+      "src/components/ui/toggle-group.tsx": "ac26383acf721d116ca8e3ab5c5355d5",
+      "src/components/ui/toggle.tsx": "ee8c5adac74e7242b85b544db1a8fbad",
+      "src/components/ui/tooltip.tsx": "67d71db5a1ab935695d1def497f5b8a6",
+      "src/generated/ai-gateway/models.d.cts": "1efb1b89b544365722c7c1fc3cca891b",
+      "src/generated/ai-gateway/models.d.ts": "1efb1b89b544365722c7c1fc3cca891b",
+      "src/hooks/use-mobile.tsx": "c0a0bdd4638c391a1dd06ac82074e60b",
+      "src/integrations/lovable/appUserConnector.ts": "195160005217e563309f9bfb1de092bf",
+      "src/integrations/lovable/index.ts": "e9cf6e6968dd0392b2222ee0745ecece",
+      "src/integrations/supabase/auth-attacher.ts": "dad043cda134d909e52de0346c16625e",
+      "src/integrations/supabase/auth-middleware.ts": "eabaf8c8ba32205717921ce5f255185e",
+      "src/integrations/supabase/client.server.ts": "23f838ab7633e0a97e695f3c500d91aa",
+      "src/integrations/supabase/client.ts": "2e72a87ed578e0084537f2646f2d7e6a",
+      "src/integrations/supabase/cron-auth.ts": "6c04781ff98ada5977945fae55d39385",
+      "src/integrations/supabase/previewAuthStorage.ts": "7fa87af409c117727cb07bb38bd773e8",
+      "src/integrations/supabase/types.ts": "c1e6167c1d7fbf92e65cf54668f7f37e",
+      "src/lib/appUserConnections.server.ts": "5b31a4df6ad8273b76a0505e7805185c",
+      "src/lib/automation-shared.ts": "1727a30bbc396e1c8c7ad24d33d2dc6e",
+      "src/lib/automations.server.ts": "3777be6f154046b74d844fe4be1e1c5f",
+      "src/lib/bridge.server.ts": "83d353a4f3af87bdeaa590675637a2aa",
+      "src/lib/bridge.ts": "a2c9f69a51d7afadb7d605345f04aa39",
+      "src/lib/commands.ts": "8ca3312cd79b44889cc0e6d2290767d3",
+      "src/lib/connectionKeyCrypto.server.ts": "1c9cb46151d96cbb7be9079e0be0a222",
+      "src/lib/connections.functions.ts": "657d29535f7d8ef79e6d220a6f0ca55f",
+      "src/lib/connectors.ts": "fecfaf657328989f1c7cddc4bf5a069a",
+      "src/lib/email-templates/app-notification.tsx": "88d45f0c8a71a8914709e88eaf4fb6e0",
+      "src/lib/email-templates/registry.ts": "50a6cb0bda69940f1f426196fbf5be3c",
+      "src/lib/email-templates/send-email.ts": "9b48c473893dfc77abf3b339539c5380",
+      "src/lib/error-capture.ts": "f630d9686a9a989170f22eff4de7b30d",
+      "src/lib/error-page.ts": "8da0ddd7569bac2676b9a5c8edff8a36",
+      "src/lib/features.ts": "664a30c88c9fc5b8754d2fbb4292a6d0",
+      "src/lib/files.ts": "7ef893c8e5eb881055e50b33d5410713",
+      "src/lib/html.ts": "244a80512f5a9b1dc0d8b538cc39cd7a",
+      "src/lib/insights.functions.ts": "7d281be6f6c9891956dbe03024328476",
+      "src/lib/integrations.functions.ts": "d41ebaf2861cfd4d80a760e8d9e5198e",
+      "src/lib/integrations.server.ts": "121ff66a099185b40f14b1b36a2e1b81",
+      "src/lib/lovable-error-reporting.ts": "920280997099588d609de792663bcbf0",
+      "src/lib/mcp/index.ts": "b5a6909203a00acab30284eac6bcd572",
+      "src/lib/mcp/supabase.ts": "d1440a8707d2a8766161ab78f2e17cde",
+      "src/lib/mcp/tools/create-app.ts": "6f310eef78a05e2e4d2ac33a0c40edc1",
+      "src/lib/mcp/tools/get-app.ts": "a234bb2d48cb1b563dfa8a79f934cfdf",
+      "src/lib/mcp/tools/list-apps.ts": "86c21a3fa75bf66069b6f2831efc3952",
+      "src/lib/plugins.ts": "6afc950df4a69bca4cc21c3f61084f4b",
+      "src/lib/prompt.ts": "1e79bc362ba4a9b66f901baad53d759a",
+      "src/lib/providers.server.ts": "e4096558e8297dec5211b6db1f24525c",
+      "src/lib/publishing.ts": "abf9fa1b0a60373521d28bbc6956fa8a",
+      "src/lib/request-auth.server.ts": "ed1ba60e04aac7965ea1067ca840f40d",
+      "src/lib/sandbox.ts": "1afe3d251e4a4f08ff2b5b9d85597dc0",
+      "src/lib/session.ts": "baa2aa1282396dd0f8165c912902f421",
+      "src/lib/skills.ts": "5d7f3310c401b84ff2d88405ca4e1797",
+      "src/lib/themes.ts": "542e5a93730f66c389d5ad0f681e286a",
+      "src/lib/uploads.ts": "6c27fc9974883069c48ef9516211a1e9",
+      "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
+      "src/routeTree.gen.ts": "92a890ae46e8fa5adf100c92dbe30288",
+      "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
+      "src/routes/README.md": "b3a2f259b66fd1a11f54b6d5ac83bf57",
+      "src/routes/[.]lovable.oauth.consent.tsx": "ee240dd61ecbf8829d777e3911b6b0ce",
+      "src/routes/[.well-known]/oauth-protected-resource.ts": "3878b73c54c108cf70e2a14163bafe06",
+      "src/routes/__root.tsx": "218662ccecab3c8058d8f062d4b38e3b",
+      "src/routes/_authenticated/build.$id.tsx": "f65453e5a33772ae966331c47fb8f81d",
+      "src/routes/_authenticated/connections.tsx": "81604e063620f22ab0ff9f2db44ad73f",
+      "src/routes/_authenticated/dashboard.$id.tsx": "1802059f12241c0edca47c67664f0076",
+      "src/routes/_authenticated/projects.tsx": "995e8433732c5801edc87ce50e663aba",
+      "src/routes/_authenticated/route.tsx": "d86f486270947fc1a4e54b5417b24dd2",
+      "src/routes/_authenticated/skills.tsx": "fddfb8cffc573836cec57dcc08c2ddc7",
+      "src/routes/a.$slug.tsx": "feb78f4d55a0fc5856a4310722e4f0fb",
+      "src/routes/api/generate.ts": "871be72e536ffb3648ed0ded0ad96eb2",
+      "src/routes/api/public/bridge.ts": "5a775e2f65983fa20ef7bf8a504f246b",
+      "src/routes/api/public/cron/automations.ts": "e4be1eb2160177f4f994a777d7e21c43",
+      "src/routes/api/public/files.$.ts": "3d44f1c66a93939049a37869ea246b93",
+      "src/routes/api/public/oauth/return.ts": "b1b8202082dbc1570bfe108c2e83d778",
+      "src/routes/api/public/upload.ts": "b2d6030ccfc4129b1f9f64c967709e5f",
+      "src/routes/auth.tsx": "2947499253982b3f5473bd2bfffb715a",
+      "src/routes/features.tsx": "248a27a01f25c65b23cbf60db675aa00",
+      "src/routes/index.tsx": "f7e82caf932ec98dcc27513c38da6694",
+      "src/routes/lovable/email/transactional/preview.ts": "f38035fec6e52500fedf50e1e40518a0",
+      "src/routes/mcp.ts": "fe8167469f9c7f20c0118c6f058b53e0",
+      "src/routes/pricing.tsx": "f9fe915fb1a88d768d8a48376b15a447",
+      "src/routes/templates.tsx": "fb43587f0d2403137777cc7c56306d01",
+      "src/server.ts": "c7bbc49bb70e318af618d92775ee0f27",
+      "src/start.ts": "51167265fabaee42881a3dbcb347600f",
+      "src/styles.css": "ccef2b2e3fe14d83cb0c9cbd1f4000ec",
+      "src/test/app-routing.test.tsx": "dda0393c89450a1e5b7874b424dca80d",
+      "src/test/bridge.test.ts": "3a5d8051bea88e211c77b84e10284b96",
+      "src/test/commands.test.ts": "97fbc4549af66b8890d9fcd8f6ef01a4",
+      "src/test/email-sending.test.ts": "61570549ac2f6552c004e8ccac92ac2d",
+      "src/test/html.test.ts": "8f87ac9f040d933985933627960b14e3",
+      "src/test/publishing.test.ts": "98619d281058fac31cc21ec374abc0f7",
+      "src/test/runtime-rules.test.ts": "6ca8e47e43ad82514b88691e7da36710",
+      "src/test/setup.ts": "ef5807c07db57482ab718e40246688a2",
+      "supabase/config.toml": "c70cec36598cb3b36994c54480a48c9a",
+      "tsconfig.json": "3d34aff71739a382bec105bad1c6948f",
+      "vite.config.ts": "05e16a3d20ff1a5784a6060915cd0e06",
+      "vitest.config.ts": "cdf9aff9538e6bc3eb92842264b030a9"
+    },
+    "pipeline_version": 8
+  },
+  "tokens": {
+    "color": [
+      {
+        "name": "--background",
+        "raw": "oklch(0.2 0.03 225)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--surface",
+        "raw": "oklch(0.235 0.035 225)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--surface-2",
+        "raw": "oklch(0.29 0.045 222)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--card",
+        "raw": "oklch(0.235 0.035 225)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--card-foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--popover",
+        "raw": "oklch(0.25 0.04 224)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--popover-foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--primary",
+        "raw": "oklch(0.82 0.13 176)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--primary-foreground",
+        "raw": "oklch(0.2 0.03 225)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--primary-glow",
+        "raw": "oklch(0.88 0.12 165)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--secondary",
+        "raw": "oklch(0.31 0.05 222)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--secondary-foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--muted",
+        "raw": "oklch(0.28 0.04 223)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--muted-foreground",
+        "raw": "oklch(0.72 0.03 200)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--accent",
+        "raw": "oklch(0.33 0.055 215)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--accent-foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--destructive",
+        "raw": "oklch(0.66 0.2 22)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--destructive-foreground",
+        "raw": "oklch(0.98 0 0)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--success",
+        "raw": "oklch(0.8 0.15 150)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--warning",
+        "raw": "oklch(0.83 0.14 80)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--border",
+        "raw": "oklch(0.96 0.012 180 / 10%)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--input",
+        "raw": "oklch(0.96 0.012 180 / 14%)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--ring",
+        "raw": "oklch(0.82 0.13 176)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-1",
+        "raw": "oklch(0.82 0.13 176)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-2",
+        "raw": "oklch(0.7 0.12 230)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-3",
+        "raw": "oklch(0.85 0.13 120)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-4",
+        "raw": "oklch(0.78 0.14 60)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--chart-5",
+        "raw": "oklch(0.7 0.15 20)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar",
+        "raw": "oklch(0.22 0.033 225)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-primary",
+        "raw": "oklch(0.82 0.13 176)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-primary-foreground",
+        "raw": "oklch(0.2 0.03 225)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-accent",
+        "raw": "oklch(0.29 0.045 222)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-accent-foreground",
+        "raw": "oklch(0.96 0.012 180)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-border",
+        "raw": "oklch(0.96 0.012 180 / 10%)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--sidebar-ring",
+        "raw": "oklch(0.82 0.13 176)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--gradient-primary",
+        "raw": "linear-gradient(135deg, var(--primary), var(--primary-glow))",
+        "source": "src/styles.css"
+      }
+    ],
+    "typography": [
+      {
+        "name": "--font-sans",
+        "raw": "\"DM Sans\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--font-display",
+        "raw": "\"Space Grotesk\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--font-mono",
+        "raw": "\"JetBrains Mono\", ui-monospace, monospace",
+        "source": "src/styles.css"
+      }
+    ],
+    "radius": [
+      {
+        "name": "--radius-sm",
+        "raw": "calc(var(--radius) - 4px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-md",
+        "raw": "calc(var(--radius) - 2px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-xl",
+        "raw": "calc(var(--radius) + 4px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-2xl",
+        "raw": "calc(var(--radius) + 8px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius-3xl",
+        "raw": "calc(var(--radius) + 12px)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--radius",
+        "raw": "0.75rem",
+        "source": "src/styles.css"
+      }
+    ],
+    "shadow": [
+      {
+        "name": "--shadow-glow",
+        "raw": "0 0 0 1px oklch(0.82 0.13 176 / 25%), 0 20px 60px -20px oklch(0.82 0.13 176 / 45%)",
+        "source": "src/styles.css"
+      },
+      {
+        "name": "--shadow-card",
+        "raw": "0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 20px 40px -24px oklch(0 0 0 / 60%)",
+        "source": "src/styles.css"
+      }
+    ],
+    "other": [
+      {
+        "name": "--gradient-ocean",
+        "raw": "radial-gradient(1200px 600px at 50% -10%, oklch(0.42 0.09 200 / 55%), transparent 60%),\n    radial-gradient(700px 400px at 90% 20%, oklch(0.55 0.12 176 / 22%), transparent 60%)",
+        "source": "src/styles.css"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "AppTopBar",
+      "file": "src/components/b88/app-shell",
+      "import_path": ""
+    },
+    {
+      "name": "AutomationsPanel",
+      "file": "src/components/b88/automations-panel",
+      "import_path": ""
+    },
+    {
+      "name": "ChatMessage",
+      "file": "src/components/b88/chat-message",
+      "import_path": ""
+    },
+    {
+      "name": "GoalCard",
+      "file": "src/components/b88/chat-message",
+      "import_path": ""
+    },
+    {
+      "name": "Composer",
+      "file": "src/components/b88/composer",
+      "import_path": ""
+    },
+    {
+      "name": "DataPanel",
+      "file": "src/components/b88/data-panel",
+      "import_path": ""
+    },
+    {
+      "name": "FilesPanel",
+      "file": "src/components/b88/data-panel",
+      "import_path": ""
+    },
+    {
+      "name": "ExtensionsPanel",
+      "file": "src/components/b88/extensions-panel",
+      "import_path": ""
+    },
+    {
+      "name": "IntegrationsPanel",
+      "file": "src/components/b88/integrations-panel",
+      "import_path": ""
+    },
+    {
+      "name": "ActivityPanel",
+      "file": "src/components/b88/integrations-panel",
+      "import_path": ""
+    },
+    {
+      "name": "LogoMark",
+      "file": "src/components/b88/logo",
+      "import_path": ""
+    },
+    {
+      "name": "Logo",
+      "file": "src/components/b88/logo",
+      "import_path": ""
+    },
+    {
+      "name": "PluginIcon",
+      "file": "src/components/b88/plugin-icon",
+      "import_path": ""
+    },
+    {
+      "name": "ConnectorIcon",
+      "file": "src/components/b88/plugin-icon",
+      "import_path": ""
+    },
+    {
+      "name": "PromptBox",
+      "file": "src/components/b88/prompt-box",
+      "import_path": ""
+    },
+    {
+      "name": "SiteHeader",
+      "file": "src/components/b88/site-header",
+      "import_path": ""
+    },
+    {
+      "name": "SiteFooter",
+      "file": "src/components/b88/site-header",
+      "import_path": ""
+    },
+    {
+      "name": "StartModeSelector",
+      "file": "src/components/b88/start-mode",
+      "import_path": ""
+    },
+    {
+      "name": "StylePanel",
+      "file": "src/components/b88/style-panel",
+      "import_path": ""
+    },
+    {
+      "name": "TemplateCard",
+      "file": "src/components/b88/template-card",
+      "import_path": ""
+    },
+    {
+      "name": "Button",
+      "file": "src/components/ui/button",
+      "import_path": "",
+      "props": [
+        {
+          "name": "variant",
+          "type": "enum",
+          "values": [
+            "default",
+            "destructive",
+            "outline",
+            "secondary",
+            "ghost",
+            "link",
+            "hero",
+            "glass"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "default",
+            "sm",
+            "lg",
+            "icon",
+            "xl"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "default": "false"
+        }
+      ]
+    },
+    {
+      "name": "Input",
+      "file": "src/components/ui/input",
+      "import_path": ""
+    },
+    {
+      "name": "Label",
+      "file": "src/components/ui/label",
+      "import_path": ""
+    },
+    {
+      "name": "Progress",
+      "file": "src/components/ui/progress",
+      "import_path": ""
+    },
+    {
+      "name": "Switch",
+      "file": "src/components/ui/switch",
+      "import_path": ""
+    },
+    {
+      "name": "Tabs",
+      "file": "src/components/ui/tabs",
+      "import_path": ""
+    },
+    {
+      "name": "TabsList",
+      "file": "src/components/ui/tabs",
+      "import_path": ""
+    },
+    {
+      "name": "TabsTrigger",
+      "file": "src/components/ui/tabs",
+      "import_path": ""
+    },
+    {
+      "name": "TabsContent",
+      "file": "src/components/ui/tabs",
+      "import_path": ""
+    },
+    {
+      "name": "Textarea",
+      "file": "src/components/ui/textarea",
+      "import_path": ""
+    },
+    {
+      "name": "Constants",
+      "file": "src/integrations/supabase/types",
+      "import_path": ""
+    },
+    {
+      "name": "BridgeError",
+      "file": "src/lib/bridge.server",
+      "import_path": ""
+    },
+    {
+      "name": "IntegrationError",
+      "file": "src/lib/providers.server",
+      "import_path": ""
+    }
+  ]
+}
