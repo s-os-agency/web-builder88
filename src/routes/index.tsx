@@ -109,7 +109,7 @@ function Home() {
         <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-border bg-ocean px-6 py-16 text-center shadow-glow">
           <h2 className="text-4xl font-bold md:text-5xl">Your next app is one sentence away.</h2>
           <p className="mx-auto mt-4 max-w-lg text-muted-foreground">Free to start. No credit card. No setup.</p>
-          <Button variant="hero" size="xl" className="mt-8" asChild><Link to="/auth" search={{ mode: "signup" }}>Start building free <ArrowRight /></Link></Button>
+          <Button variant="hero" size="xl" className="mt-8" asChild><Link to="/projects">Start building free <ArrowRight /></Link></Button>
         </div>
       </section>
       <SiteFooter />

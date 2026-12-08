@@ -6,6 +6,7 @@ import { SiteHeader, SiteFooter } from "@/components/b88/site-header";
 import { TemplateCard, type TemplateRow } from "@/components/b88/template-card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { localDb } from "@/lib/local-db";
 import { isTemplateAvailable } from "@/lib/publishing";
 
 export const Route = createFileRoute("/templates")({
@@ -37,12 +38,9 @@ function Templates() {
 
   async function use(t: TemplateRow) {
     if (!isTemplateAvailable(t.price_label)) { toast.error("This template has no available checkout"); return; }
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) { navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
-    const { data: p, error } = await supabase.from("projects").insert({ owner_id: u.user.id, name: t.name, description: t.description, html: t.html }).select("id").single();
+    const { data: p, error } = await localDb.from("projects").insert({ name: t.name, description: t.description, html: t.html }).select("id").single();
     if (error || !p) { toast.error("Could not copy the template"); return; }
-    await supabase.from("project_versions").insert({ project_id: p.id, html: t.html, prompt: `Started from template: ${t.name}` });
-    await supabase.rpc("bump_template_uses", { _tid: t.id });
+    await localDb.from("project_versions").insert({ project_id: p.id, html: t.html, prompt: `Started from template: ${t.name}` });
     navigate({ to: "/build/$id", params: { id: p.id }, search: {} });
   }
 

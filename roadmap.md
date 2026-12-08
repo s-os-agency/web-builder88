@@ -25,3 +25,6 @@
 - [x] Immersive world portal theme: built-in skill + one-click theme in the design panel (user request)
 - [x] Auto-name blank apps from the first request; Delete app in dashboard → Access
 - [x] Resolve profile privacy finding (restricted profile reads to own profile or shared-app integration connectors; verified with fresh scan)
+
+- [x] Remove sign-in: each visitor's apps saved in their own browser (keep assistant/MCP access)
+- [x] Add "MotionSites studio" built-in skill (customize a MotionSites design into a business site, downloadable code)

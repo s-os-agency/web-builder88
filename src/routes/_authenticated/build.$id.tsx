@@ -3,17 +3,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Code2, Copy, ExternalLink, Eye, History, Monitor, Palette, Puzzle, RefreshCw,
-  Rocket, Settings2, Smartphone, Tablet, TriangleAlert, X,
+  ArrowLeft, Code2, Eye, History, Monitor, Palette, Puzzle, RefreshCw,
+  Download, Smartphone, Tablet, TriangleAlert, X,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { localDb as supabase } from "@/lib/local-db";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Switch } from "@/components/ui/switch";
 import { LogoMark } from "@/components/b88/logo";
 import { StylePanel, type AppStyle } from "@/components/b88/style-panel";
 import { Composer, type ComposerMode } from "@/components/b88/composer";
@@ -92,7 +90,6 @@ function Builder() {
   const [mobileTab, setMobileTab] = useState<"chat" | "preview">("chat");
   const [styleOpen, setStyleOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [publishOpen, setPublishOpen] = useState(false);
   const [extOpen, setExtOpen] = useState(false);
   const [extTab, setExtTab] = useState<ExtTab>("plugins");
   const [clearOpen, setClearOpen] = useState(false);
@@ -156,7 +153,6 @@ function Builder() {
   }
 
   async function generate(body: Record<string, unknown>, onText: (t: string) => void): Promise<string> {
-    const { data: sess } = await supabase.auth.getSession();
     const ac = new AbortController();
     abortRef.current = ac;
     let full = "";
@@ -164,8 +160,8 @@ function Builder() {
       const res = await fetch("/api/generate", {
         method: "POST",
         signal: ac.signal,
-        headers: { "content-type": "application/json", authorization: `Bearer ${sess.session?.access_token ?? ""}` },
-        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, ...body }),
+        headers: { "content-type": "application/json", },
+        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], ...body }),
       });
       if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong");
       const reader = res.body.getReader();
@@ -391,7 +387,7 @@ function Builder() {
       case "undo": return void undo();
       case "history": return setHistoryOpen(true);
       case "style": return setStyleOpen(true);
-      case "publish": return html ? setPublishOpen(true) : void toast.info("Build something first, then publish it.");
+      case "publish": return html ? downloadHtml(name, html) : void toast.info("Build something first, then download it.");
       case "code": setView("code"); setMobileTab("preview"); return;
       case "preview": setView("preview"); setMobileTab("preview"); return;
       case "connect": return void navigate({ to: "/dashboard/$id", params: { id }, search: { tab: "integrations" } });
@@ -424,7 +420,6 @@ function Builder() {
     }
   }
 
-  const live = project?.published && project.visibility === "public";
   const streamInfo = streaming !== null ? describeStream(streaming) : null;
   const extCount = (project?.plugins.length ?? 0) + (project?.skills.length ?? 0);
 
@@ -452,9 +447,8 @@ function Builder() {
           </button>
           <IconBtn label="Style" onClick={() => setStyleOpen(true)}><Palette /></IconBtn>
           <IconBtn label="History" onClick={() => setHistoryOpen(true)}><History /></IconBtn>
-          <Link to="/dashboard/$id" params={{ id }} search={{}} aria-label="Dashboard" className="rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground"><Settings2 className="size-4" /></Link>
-          <Button variant="hero" size="sm" className="ml-1" onClick={() => setPublishOpen(true)} disabled={!html}>
-            <Rocket /> {live ? "Live" : "Publish"}
+          <Button variant="hero" size="sm" className="ml-1" onClick={() => downloadHtml(name, html)} disabled={!html}>
+            <Download /> Download
           </Button>
         </div>
       </header>
@@ -610,7 +604,6 @@ function Builder() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {project && <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} project={project} onChange={refetch} />}
     </div>
   );
 }
@@ -649,50 +642,15 @@ function Versions({ projectId, onRestore }: { projectId: string; onRestore: (htm
   );
 }
 
-type ProjectRow = { id: string; name: string; slug: string | null; published: boolean; visibility: string };
-
-function PublishDialog({ open, onOpenChange, project, onChange }: { open: boolean; onOpenChange: (o: boolean) => void; project: ProjectRow; onChange: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const url = project.slug ? `${typeof window !== "undefined" ? window.location.origin : ""}/a/${project.slug}` : "";
-  const live = project.published && project.visibility === "public";
-  async function publish() {
-    setBusy(true);
-    const slug = project.slug ?? slugify(project.name);
-    const { error } = await supabase.from("projects").update({ slug, published: true, visibility: "public", published_at: new Date().toISOString() }).eq("id", project.id);
-    setBusy(false);
-    if (error) { toast.error("Couldn't publish"); return; }
-    toast.success("Your app is live!");
-    onChange();
-  }
-  async function toggle(v: boolean) {
-    const { error } = await supabase.from("projects").update({ published: v, visibility: v ? "public" : "private" }).eq("id", project.id);
-    if (error) { toast.error("Couldn't change app access"); return; }
-    onChange();
-  }
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>{live ? "Your app is live" : "Publish your app"}</DialogTitle></DialogHeader>
-        {live ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-2 pl-3">
-              <span className="flex-1 truncate font-mono text-sm">{url}</span>
-              <Button size="sm" variant="ghost" aria-label="Copy app link" onClick={async () => { try { await navigator.clipboard.writeText(url); toast.success("Link copied"); } catch { toast.error("Couldn't copy the link"); } }}><Copy /></Button>
-              <Button size="sm" variant="ghost" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink /></a></Button>
-            </div>
-            <label className="flex items-center justify-between rounded-xl border border-border p-3 text-sm">
-              Public — anyone with the link can use it
-              <Switch checked={live} onCheckedChange={toggle} />
-            </label>
-             <p className="text-xs text-muted-foreground">New saved builds go live automatically. Manage team access and analytics in the dashboard.</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">One click and your app gets a shareable link. You can make it private again anytime.</p>
-            <Button variant="hero" className="w-full" disabled={busy} onClick={publish}><Rocket /> {busy ? "Publishing…" : "Publish now"}</Button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+function downloadHtml(name: string, html: string | null) {
+  if (!html) return;
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${slugify(name || "app") || "app"}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast.success("Your app's code was downloaded");
 }

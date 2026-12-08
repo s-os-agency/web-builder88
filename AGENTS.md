@@ -27,3 +27,4 @@
 - Assistants (MCP) reach Build88 at /mcp with tools in src/lib/mcp/ and OAuth consent at /.lovable/oauth/consent; why: outside AI clients act as the signed-in user under RLS.
 - Template availability is decided by `src/lib/publishing.ts` and all gallery paths use it; why: only free remixes have a real fulfillment path until payment checkout exists.
 - Apply `PUBLISHING_CHECKLIST.md` before declaring release readiness, recording runtime evidence separately from source inspection; why: successful compilation alone does not verify real feature fulfillment.
+- Builder apps, chats and versions are stored per visitor in browser storage via `src/lib/local-db.ts` (Supabase-like API), and `/api/generate` takes plugins/skills from the request without sign-in; why: the owner chose no sign-in with browser-only apps.

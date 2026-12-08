@@ -14,6 +14,8 @@ type Body = {
   skillRefs?: string[];
   /** Runtime errors captured from the preview (for /fix). */
   errors?: string[];
+  plugins?: unknown;
+  projectSkills?: unknown;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,18 +32,15 @@ export const Route = createFileRoute("/api/generate")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { userFromRequest } = await import("@/lib/request-auth.server");
-        const user = await userFromRequest(request);
-        if (!user) return new Response("Unauthorized", { status: 401 });
-        const sb = user.sb;
+        // No sign-in: apps live in the visitor's browser, which sends its plugins and skills.
+        const { createClient } = await import("@supabase/supabase-js");
+        const sb = createClient(process.env["SUPABASE_URL"]!, process.env["SUPABASE_PUBLISHABLE_KEY"]!, { auth: { persistSession: false, autoRefreshToken: false } });
 
         const body = (await request.json()) as Body;
         if (!UUID.test(body.projectId ?? "")) return new Response("Bad request", { status: 400 });
-        const { data: canEdit } = await sb.rpc("can_edit_project", { _pid: body.projectId });
-        if (!canEdit) return new Response("Forbidden", { status: 403 });
-
-        const { data: project } = await sb.from("projects").select("plugins, skills").eq("id", body.projectId).single();
-        const plugins = project?.plugins ?? [];
+        const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 20) : []);
+        const project = { plugins: strings(body.plugins), skills: strings(body.projectSkills) };
+        const plugins = project.plugins;
 
         // Skills: the app's skills, the design theme's skill and one-off /skill picks.
         const { BUILTIN_PREFIX, builtinSkill } = await import("@/lib/skills");
@@ -59,7 +58,6 @@ export const Route = createFileRoute("/api/generate")({
         if (ids.length) {
           const { data: rows } = await sb.from("skills").select("id, title, instructions, visibility").in("id", ids);
           for (const s of rows ?? []) skills.push({ title: s.title, instructions: s.instructions.slice(0, 4000) });
-          for (const id of (body.skillRefs ?? []).filter((x) => ids.includes(x))) await sb.rpc("bump_skill_uses", { _sid: id });
         }
 
         const { buildInstructions } = await import("@/lib/prompt");

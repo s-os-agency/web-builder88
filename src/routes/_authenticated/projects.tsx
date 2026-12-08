@@ -1,11 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Plus, Globe, Lock, Settings2, Sparkle } from "lucide-react";
+import { Plus, Lock, Sparkle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { localDb as supabase, deleteLocalProject } from "@/lib/local-db";
 import { nameFromPrompt } from "@/lib/html";
 import { StartModeSelector } from "@/components/b88/start-mode";
 import { firstPrompt, type StartMode } from "@/lib/commands";
@@ -28,18 +28,17 @@ export const Route = createFileRoute("/_authenticated/projects")({
 
 function Projects() {
   const { prompt } = Route.useSearch();
-  const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const [idea, setIdea] = useState("");
   const [mode, setMode] = useState<StartMode>("build");
   const started = useRef(false);
-  const { data: projects, isLoading } = useQuery({
+  const { data: projects, isLoading, refetch } = useQuery({
     queryKey: ["projects"],
     queryFn: async () => (await supabase.from("projects").select("id,name,description,html,published,visibility,slug,owner_id,updated_at").order("updated_at", { ascending: false })).data ?? [],
   });
 
   async function create(p?: string) {
-    const { data, error } = await supabase.from("projects").insert({ owner_id: user.id, name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null }).select("id").single();
+    const { data, error } = await supabase.from("projects").insert({ name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null }).select("id").single();
     if (error || !data) { toast.error("Could not create the app"); return; }
     navigate({ to: "/build/$id", params: { id: data.id }, search: p ? { prompt: p } : {} });
     return undefined;
@@ -64,7 +63,7 @@ function Projects() {
         </div>
 
         <div className="mt-10 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Your apps</h2>
+          <div><h2 className="text-xl font-semibold">Your apps</h2><p className="text-xs text-muted-foreground">Saved only in this browser — download an app to keep a copy.</p></div>
           <Button variant="glass" onClick={() => create()}><Plus /> Blank app</Button>
         </div>
         {isLoading ? (
@@ -84,12 +83,10 @@ function Projects() {
                   <div className="min-w-0">
                     <Link to="/build/$id" params={{ id: p.id }} className="block truncate font-semibold hover:text-primary">{p.name}</Link>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      {p.published && p.visibility === "public" ? <><Globe className="size-3 text-success" /> Live</> : <><Lock className="size-3" /> Draft</>}
-                      {p.owner_id !== user.id && <span className="rounded bg-surface-2 px-1.5">Shared</span>}
-                      · {new Date(p.updated_at).toLocaleDateString()}
+                      <Lock className="size-3" /> Saved in this browser · {new Date(p.updated_at).toLocaleDateString()}
                     </p>
                   </div>
-                  <Link to="/dashboard/$id" params={{ id: p.id }} aria-label="Dashboard" className="rounded-full p-2 text-muted-foreground hover:bg-surface-2 hover:text-foreground"><Settings2 className="size-4" /></Link>
+                  <button aria-label={`Delete ${p.name}`} onClick={async () => { if (!window.confirm(`Delete “${p.name}” from this browser?`)) return; await deleteLocalProject(p.id); void refetch(); }} className="rounded-full p-2 text-muted-foreground hover:bg-surface-2 hover:text-destructive"><Trash2 className="size-4" /></button>
                 </div>
               </div>
             ))}

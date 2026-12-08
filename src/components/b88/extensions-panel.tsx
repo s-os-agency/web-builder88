@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { BookOpen, CircleCheck, Plus, TriangleAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { localDb } from "@/lib/local-db";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PluginIcon } from "@/components/b88/plugin-icon";
@@ -42,7 +43,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
   async function togglePlugin(p: Plugin, on: boolean) {
     setBusy(p.key);
     const plugins = on ? [...new Set([...project.plugins, p.key])] : project.plugins.filter((k) => k !== p.key);
-    const { error } = await supabase.from("projects").update({ plugins }).eq("id", project.id);
+    const { error } = await localDb.from("projects").update({ plugins }).eq("id", project.id);
     setBusy(null);
     if (error) { toast.error("Couldn't update plugins"); return; }
     onChange();
@@ -52,7 +53,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
   async function toggleSkill(ref: string, on: boolean, title: string) {
     setBusy(ref);
     const skills = on ? [...new Set([...project.skills, ref])] : project.skills.filter((k) => k !== ref);
-    const { error } = await supabase.from("projects").update({ skills }).eq("id", project.id);
+    const { error } = await localDb.from("projects").update({ skills }).eq("id", project.id);
     setBusy(null);
     if (error) { toast.error("Couldn't update skills"); return; }
     onChange();

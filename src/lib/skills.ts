@@ -16,6 +16,12 @@ const CATALOG = "Full-Stack Engineering Catalog";
 
 export const BUILTIN_SKILLS: SkillDef[] = [
   {
+    key: "motionsites-studio",
+    title: "MotionSites studio",
+    description: "Turn a MotionSites-style motion design into a finished website for your business, ready to download.",
+    instructions: "Act as an AI-run web studio. Start from a MotionSites-style design language: bold hero with layered motion, scroll-triggered reveals (IntersectionObserver), smooth staggered transitions, animated gradients or marquee strips, and tactile hover/press states, all respecting prefers-reduced-motion. Customize it fully for the user's business: use their name, offer, real sections they describe (services, pricing, testimonials they supply, contact), their colors and fonts; never leave lorem ipsum or fake reviews — ask in the reply for any missing real details. Ship one clean, self-contained, well-commented HTML file with semantic sections, responsive layout from 375px up, accessible contrast and keyboard focus, and fast load (no heavy libraries, CSS transforms/opacity only for animation). Keep the code tidy so the owner can download it and host it anywhere.",
+  },
+  {
     key: "accessibility",
     title: "Accessibility pro",
     description: "WCAG AA contrast, keyboard use, labels and screen-reader support.",
