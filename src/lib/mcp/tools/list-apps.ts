@@ -4,7 +4,7 @@ import { supabaseForUser } from "../supabase";
 export default defineTool({
   name: "list_apps",
   title: "List apps",
-  description: "List the Build88 apps you own or were invited to, newest first.",
+  description: "List the Builder88 apps you own or were invited to, newest first.",
   inputSchema: {},
   annotations: { readOnlyHint: true, openWorldHint: false },
   handler: async (_a, ctx) => {

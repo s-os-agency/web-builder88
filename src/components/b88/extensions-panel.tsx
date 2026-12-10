@@ -47,7 +47,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
     setBusy(null);
     if (error) { toast.error("Couldn't update plugins"); return; }
     onChange();
-    if (on) toast.success(`${p.name} is on`, { description: "Build88 will use it in the next build.", action: { label: "Add to app now", onClick: () => onAddPlugin(p) } });
+    if (on) toast.success(`${p.name} is on`, { description: "Builder88 will use it in the next build.", action: { label: "Add to app now", onClick: () => onAddPlugin(p) } });
   }
 
   async function toggleSkill(ref: string, on: boolean, title: string) {
@@ -68,7 +68,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
       </TabsList>
 
       <TabsContent value="plugins" className="mt-4 space-y-6">
-        <p className="text-sm text-muted-foreground">Plugins give your app new powers. Turn one on, then ask Build88 to use it — or type <span className="font-mono text-primary">/plugin:name</span>.</p>
+        <p className="text-sm text-muted-foreground">Plugins give your app new powers. Turn one on, then ask Builder88 to use it — or type <span className="font-mono text-primary">/plugin:name</span>.</p>
         {PLUGIN_CATEGORIES.map((cat) => (
           <section key={cat}>
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{cat}</h3>
@@ -107,7 +107,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
 
       <TabsContent value="skills" className="mt-4 space-y-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Skills are instructions Build88 always follows for this app. Use one just once with <span className="font-mono text-primary">/skill:name</span>.</p>
+          <p className="text-sm text-muted-foreground">Skills are instructions Builder88 always follows for this app. Use one just once with <span className="font-mono text-primary">/skill:name</span>.</p>
           <Link to="/skills" className="flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs hover:border-primary"><Plus className="size-3.5" />New</Link>
         </div>
         <SkillGroup title="Built-in" items={BUILTIN_SKILLS.map((s) => ({ ref: `${BUILTIN_PREFIX}${s.key}`, title: s.title, description: s.description, cmd: s.key, ...(s.collection ? { by: s.collection } : {}) }))} active={project.skills} busy={busy} onToggle={toggleSkill} />

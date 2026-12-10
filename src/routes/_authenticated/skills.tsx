@@ -16,10 +16,10 @@ import { BUILTIN_SKILLS, skillNameFromTitle } from "@/lib/skills";
 export const Route = createFileRoute("/_authenticated/skills")({
   head: () => ({
     meta: [
-      { title: "Skills — Build88" },
-      { name: "description", content: "Teach Build88's AI your standards once: write reusable skills, share them with the community and use them in any app." },
-      { property: "og:title", content: "Skills — Build88" },
-      { property: "og:description", content: "Reusable instructions that make Build88's AI build your way." },
+      { title: "Skills — Builder88" },
+      { name: "description", content: "Teach Builder88's AI your standards once: write reusable skills, share them with the community and use them in any app." },
+      { property: "og:title", content: "Skills — Builder88" },
+      { property: "og:description", content: "Reusable instructions that make Builder88's AI build your way." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -77,7 +77,7 @@ function SkillsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Skills</h1>
-            <p className="mt-2 max-w-2xl text-muted-foreground">Skills teach Build88's AI how you like things done — your brand voice, accessibility rules, an industry's must-haves. Turn them on per app, or use one once with <span className="font-mono text-primary">/skill:name</span> in the chat.</p>
+            <p className="mt-2 max-w-2xl text-muted-foreground">Skills teach Builder88's AI how you like things done — your brand voice, accessibility rules, an industry's must-haves. Turn them on per app, or use one once with <span className="font-mono text-primary">/skill:name</span> in the chat.</p>
           </div>
           <Button variant="hero" onClick={() => setDraft({ ...EMPTY })}><Plus />New skill</Button>
         </div>
@@ -101,9 +101,9 @@ function SkillsPage() {
           )}
         </Section>
 
-        <Section title="Built into Build88">
+        <Section title="Built into Builder88">
           <Grid>{BUILTIN_SKILLS.map((s) => (
-            <SkillCard key={s.key} title={s.title} description={s.description} cmd={s.key} meta={s.collection ?? "By Build88"} actions={<Button size="sm" variant="ghost" onClick={() => copyToMine({ ...s, name: `${s.key}-custom` })}><Copy />Customize</Button>} />
+            <SkillCard key={s.key} title={s.title} description={s.description} cmd={s.key} meta={s.collection ?? "By Builder88"} actions={<Button size="sm" variant="ghost" onClick={() => copyToMine({ ...s, name: `${s.key}-custom` })}><Copy />Customize</Button>} />
           ))}</Grid>
         </Section>
 
@@ -138,11 +138,11 @@ function SkillsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="sk-ins">Instructions for the AI</Label>
-                <Textarea id="sk-ins" required rows={8} maxLength={4000} value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} placeholder="Write exactly what Build88 should always do when this skill is on…" />
+                <Textarea id="sk-ins" required rows={8} maxLength={4000} value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} placeholder="Write exactly what Builder88 should always do when this skill is on…" />
                 <p className="text-right text-xs text-muted-foreground">{draft.instructions.length}/4000</p>
               </div>
               <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm">
-                <span>Share with the community<span className="block text-xs text-muted-foreground">Anyone on Build88 can find and use it.</span></span>
+                <span>Share with the community<span className="block text-xs text-muted-foreground">Anyone on Builder88 can find and use it.</span></span>
                 <Switch checked={draft.visibility === "public"} onCheckedChange={(v) => setDraft({ ...draft, visibility: v ? "public" : "private" })} />
               </label>
               <Button variant="hero" type="submit" className="w-full" disabled={saving}>{saving && <Loader2 className="animate-spin" />}{draft.id ? "Save changes" : "Create skill"}</Button>

@@ -3,7 +3,7 @@ import type { ConnectorId } from "./connectors";
 /**
  * Plugins are capabilities a maker switches on per app. Each one teaches the AI
  * how to use it (the `ai` text is added to the build instructions) and, for
- * runtime plugins, unlocks the matching `window.Build88` API in the generated app.
+ * runtime plugins, unlocks the matching `window.Builder88` API in the generated app.
  */
 export type PluginCategory = "Data" | "Integrations" | "Interface" | "Media";
 
@@ -24,12 +24,12 @@ export const PLUGINS: Plugin[] = [
   {
     key: "cloud_db",
     name: "Cloud database",
-    description: "Save records in Build88's cloud so everyone using your app sees the same data.",
+    description: "Save records in Builder88's cloud so everyone using your app sees the same data.",
     category: "Data",
     icon: "database",
     actions: ["db"],
-    ai: `CLOUD DATABASE (window.Build88.db) — shared data stored in the cloud for every visitor of the app.
-- const tasks = Build88.db.collection("tasks");
+    ai: `CLOUD DATABASE (window.Builder88.db) — shared data stored in the cloud for every visitor of the app.
+- const tasks = Builder88.db.collection("tasks");
 - await tasks.list({ limit: 200 }) → array of records, newest first. Each record is { id, ...fields, createdAt, updatedAt }.
 - await tasks.add({ title: "Call Sam", done: false }) → the new record.
 - await tasks.update(id, { done: true }) → updated record (fields are merged).
@@ -45,10 +45,10 @@ export const PLUGINS: Plugin[] = [
     category: "Media",
     icon: "upload",
     actions: ["files"],
-    ai: `FILE UPLOADS (window.Build88.files) — real cloud file storage.
-- const f = await Build88.files.upload(fileFromInput) → { url, name, size, type }. Use f.url directly in <img src> or <a href download>.
+    ai: `FILE UPLOADS (window.Builder88.files) — real cloud file storage.
+- const f = await Builder88.files.upload(fileFromInput) → { url, name, size, type }. Use f.url directly in <img src> or <a href download>.
 - Accept files from <input type="file"> and drag-and-drop; show progress/uploading state, file size limit 10 MB, and errors.
-- NEVER store files as base64 in localStorage. Store only the returned url (e.g. in a Build88.db record when the Cloud database plugin is on).`,
+- NEVER store files as base64 in localStorage. Store only the returned url (e.g. in a Builder88.db record when the Cloud database plugin is on).`,
   },
   {
     key: "slack",
@@ -58,8 +58,8 @@ export const PLUGINS: Plugin[] = [
     icon: "slack",
     connector: "slack",
     actions: ["slack"],
-    ai: `SLACK (window.Build88.slack) — posts to the Slack channel the owner picked.
-- await Build88.slack.send("New booking: Sam, Friday 10:00") → { ok: true }. Plain text, max 3000 characters; Slack *bold* and _italic_ work.
+    ai: `SLACK (window.Builder88.slack) — posts to the Slack channel the owner picked.
+- await Builder88.slack.send("New booking: Sam, Friday 10:00") → { ok: true }. Plain text, max 3000 characters; Slack *bold* and _italic_ work.
 - Use it for notifications (new sign-ups, orders, form submissions). Never block the main flow on it: catch errors and continue.`,
   },
   {
@@ -70,9 +70,9 @@ export const PLUGINS: Plugin[] = [
     icon: "sheet",
     connector: "google_sheets",
     actions: ["sheets"],
-    ai: `GOOGLE SHEETS (window.Build88.sheets) — the owner's connected spreadsheet.
-- await Build88.sheets.append({ Name: "Sam", Email: "sam@acme.com" }) → adds a row; object keys become column headers automatically. Arrays are also accepted.
-- await Build88.sheets.rows() → array of objects keyed by the header row (only works when the owner allowed reading; handle the error otherwise).
+    ai: `GOOGLE SHEETS (window.Builder88.sheets) — the owner's connected spreadsheet.
+- await Builder88.sheets.append({ Name: "Sam", Email: "sam@acme.com" }) → adds a row; object keys become column headers automatically. Arrays are also accepted.
+- await Builder88.sheets.rows() → array of objects keyed by the header row (only works when the owner allowed reading; handle the error otherwise).
 - Treat Sheets as slow storage: call it on user actions, never in loops or timers.`,
   },
   {
@@ -83,8 +83,8 @@ export const PLUGINS: Plugin[] = [
     icon: "mail",
     connector: "google_mail",
     actions: ["gmail"],
-    ai: `GMAIL (window.Build88.gmail) — sends a notification email to the app owner's chosen address from their Gmail.
-- await Build88.gmail.notify({ subject: "New lead", text: "Sam from Acme wants a demo" }) → { ok: true }.
+    ai: `GMAIL (window.Builder88.gmail) — sends a notification email to the app owner's chosen address from their Gmail.
+- await Builder88.gmail.notify({ subject: "New lead", text: "Sam from Acme wants a demo" }) → { ok: true }.
 - It cannot email arbitrary visitors. Use it for owner alerts only.`,
   },
   {
@@ -95,9 +95,9 @@ export const PLUGINS: Plugin[] = [
     icon: "calendar",
     connector: "google_calendar",
     actions: ["calendar"],
-    ai: `GOOGLE CALENDAR (window.Build88.calendar) — the owner's connected calendar.
-- await Build88.calendar.createEvent({ title, start: "2026-05-01T10:00:00+04:00", end: "...", description, location }) → { id, link }. Use ISO date-times with offset.
-- await Build88.calendar.upcoming() → [{ id, title, start, end }] (only when the owner allowed reading).
+    ai: `GOOGLE CALENDAR (window.Builder88.calendar) — the owner's connected calendar.
+- await Builder88.calendar.createEvent({ title, start: "2026-05-01T10:00:00+04:00", end: "...", description, location }) → { id, link }. Use ISO date-times with offset.
+- await Builder88.calendar.upcoming() → [{ id, title, start, end }] (only when the owner allowed reading).
 - Great for booking apps: create the event after the visitor confirms.`,
   },
   {

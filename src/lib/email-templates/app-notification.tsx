@@ -13,7 +13,7 @@ function AppNotification({ appName = "Your app", message = "An update is availab
       <Preview>{appName}: {message}</Preview>
       <Body style={body}>
         <Container style={container}>
-          <Section style={header}><Text style={brand}>Build88</Text></Section>
+          <Section style={header}><Text style={brand}>Builder88</Text></Section>
           <Section style={content}>
             <Heading style={heading}>{appName}</Heading>
             <Text style={text}>{message}</Text>
@@ -26,9 +26,9 @@ function AppNotification({ appName = "Your app", message = "An update is availab
 
 export const template = {
   component: AppNotification,
-  subject: "App notification — Build88",
+  subject: "App notification — Builder88",
   displayName: "App notification",
-  previewData: { appName: "Build88", message: "Your app has an update." },
+  previewData: { appName: "Builder88", message: "Your app has an update." },
 } satisfies TemplateEntry;
 
 const body = { backgroundColor: "#ffffff", fontFamily: "Arial, sans-serif", margin: "0", padding: "32px 12px" };

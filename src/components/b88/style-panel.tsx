@@ -114,7 +114,7 @@ export function StylePanel({ projectId, value, onSave, onApply }: { projectId: s
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
           </label>
         )}
-        <p className="mt-2 text-xs text-muted-foreground">Build88's AI looks at this image to match its colors, spacing and mood.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Builder88's AI looks at this image to match its colors, spacing and mood.</p>
       </div>
       <div className="flex gap-2">
         <Button variant="glass" className="flex-1" disabled={uploading} onClick={() => onSave(s)}>Save</Button>

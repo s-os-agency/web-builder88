@@ -16,3 +16,18 @@ describe("publishing-ready template fulfillment", () => {
     expect(isTemplateAvailable("Demo")).toBe(false);
   });
 });
+import { isPaidFor } from "@/lib/ziina.server";
+import { formatPrice, isTemplateAvailable as avail } from "@/lib/publishing";
+describe("premium templates", () => {
+  it("are available only with a set price", () => {
+    expect(avail("Premium", 1900)).toBe(true);
+    expect(avail("Premium", null)).toBe(false);
+  });
+  it("show AED 19 for 1900 fils", () => expect(formatPrice(1900, "AED")).toBe("AED 19"));
+  it("unlock only for a completed payment of the exact price", () => {
+    const price = { amount: 1900, currency: "AED" };
+    expect(isPaidFor({ status: "completed", amount: 1900, currency_code: "AED" }, price)).toBe(true);
+    expect(isPaidFor({ status: "pending", amount: 1900, currency_code: "AED" }, price)).toBe(false);
+    expect(isPaidFor({ status: "completed", amount: 100, currency_code: "AED" }, price)).toBe(false);
+  });
+});

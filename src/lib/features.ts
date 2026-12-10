@@ -6,7 +6,7 @@ export const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Rocket, title: "One-click publishing", text: "No deploy steps or pipelines. Your app gets a shareable link the moment you hit Publish." },
   { icon: Palette, title: "Design it your way", text: "Shape colors, fonts and layouts, or drop in a reference image and let the AI match the vibe." },
   { icon: MessagesSquare, title: "Build & Discuss chat modes", text: "Build mode applies changes. Discuss mode brainstorms and refines ideas before touching anything." },
-  { icon: Target, title: "Goals & slash commands", text: "Type /goal and Build88 plans a bigger feature and builds it step by step. /fix, /plan, /undo and more are one keystroke away." },
+  { icon: Target, title: "Goals & slash commands", text: "Type /goal and Builder88 plans a bigger feature and builds it step by step. /fix, /plan, /undo and more are one keystroke away." },
   { icon: Puzzle, title: "Skills & plugins", text: "Switch on cloud data, uploads, charts, maps and more, and teach the AI your standards with reusable skills you can share." },
   { icon: Plug, title: "Connected workflows", text: "Use Slack, Google Sheets, Gmail and Calendar after workspace connection setup and your account authorization." },
   { icon: Upload, title: "Uploads that just work", text: "Attach screenshots and files in the chat, and let your app's users upload images and documents to secure cloud storage." },

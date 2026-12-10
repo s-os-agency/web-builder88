@@ -29,10 +29,10 @@ export const Route = createFileRoute("/_authenticated/build/$id")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
   head: () => ({
     meta: [
-      { title: "Builder — Build88" },
-      { name: "description", content: "Chat with Build88 to build and refine your app." },
-      { property: "og:title", content: "Builder — Build88" },
-      { property: "og:description", content: "Chat with Build88 to build and refine your app." },
+      { title: "Builder — Builder88" },
+      { name: "description", content: "Chat with Builder88 to build and refine your app." },
+      { property: "og:title", content: "Builder — Builder88" },
+      { property: "og:description", content: "Chat with Builder88 to build and refine your app." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

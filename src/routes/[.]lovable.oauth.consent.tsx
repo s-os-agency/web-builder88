@@ -20,10 +20,10 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>) => ({ authorization_id: typeof s["authorization_id"] === "string" ? s["authorization_id"] : "" }),
   head: () => ({ meta: [
-    { title: "Connect an assistant — Build88" },
-    { name: "description", content: "Approve or deny an AI assistant's access to your Build88 account." },
-    { property: "og:title", content: "Connect an assistant to Build88" },
-    { property: "og:description", content: "Approve access to your Build88 apps." },
+    { title: "Connect an assistant — Builder88" },
+    { name: "description", content: "Approve or deny an AI assistant's access to your Builder88 account." },
+    { property: "og:title", content: "Connect an assistant to Builder88" },
+    { property: "og:description", content: "Approve access to your Builder88 apps." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   beforeLoad: async ({ search, location }) => {
@@ -72,8 +72,8 @@ function Consent() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold">Connect {client} to Build88</h1>
-      <p className="mt-2 text-muted-foreground">{client} will be able to use your Build88 apps as you: list them, read their details and start new ones.</p>
+      <h1 className="text-2xl font-bold">Connect {client} to Builder88</h1>
+      <p className="mt-2 text-muted-foreground">{client} will be able to use your Builder88 apps as you: list them, read their details and start new ones.</p>
       <div className="mt-5 space-y-2 rounded-xl border border-border p-4 text-sm">
         {email && <p>Signed in as <span className="font-medium">{email}</span></p>}
         {host && <p className="text-muted-foreground">Returns to {host}</p>}

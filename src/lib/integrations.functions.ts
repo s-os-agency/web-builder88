@@ -121,7 +121,7 @@ export const listMySlackChannels = createServerFn({ method: "GET" })
 
 export const createSpreadsheet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { title: string }) => ({ title: String(d?.title ?? "").trim().slice(0, 100) || "Build88 data" }))
+  .inputValidator((d: { title: string }) => ({ title: String(d?.title ?? "").trim().slice(0, 100) || "Builder88 data" }))
   .handler(async ({ data, context }) => {
     const { sheetsCreate } = await import("@/lib/providers.server");
     try {
@@ -146,13 +146,13 @@ export const testIntegration = createServerFn({ method: "POST" })
     try {
       switch (data.connectorId) {
         case "slack":
-          await performIntegration(data.projectId, "slack.send", { text: `:white_check_mark: Test from *${app}* on Build88 — your app can post here now.` }, "test");
+          await performIntegration(data.projectId, "slack.send", { text: `:white_check_mark: Test from *${app}* on Builder88 — your app can post here now.` }, "test");
           return { message: "Test message posted to Slack." };
         case "google_sheets":
-          await performIntegration(data.projectId, "sheets.append", { row: { Event: "Build88 test", App: app, Time: new Date().toISOString() } }, "test");
+          await performIntegration(data.projectId, "sheets.append", { row: { Event: "Builder88 test", App: app, Time: new Date().toISOString() } }, "test");
           return { message: "Test row added to your sheet." };
         case "google_mail":
-          await performIntegration(data.projectId, "gmail.notify", { subject: `Test from ${app}`, text: `Your Build88 app “${app}” can now email you notifications.` }, "test");
+          await performIntegration(data.projectId, "gmail.notify", { subject: `Test from ${app}`, text: `Your Builder88 app “${app}” can now email you notifications.` }, "test");
           return { message: "Test email sent." };
         default: {
           const events = (await performIntegration(data.projectId, "calendar.upcoming", {}, "test")) as unknown[];

@@ -1,5 +1,5 @@
 /**
- * Server-only store of each Build88 user's encrypted connector handle.
+ * Server-only store of each Builder88 user's encrypted connector handle.
  * Only reached through server functions/routes after the caller is verified.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";

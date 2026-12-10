@@ -26,10 +26,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/$id")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TAB_KEYS.includes(s["tab"] as Tab) ? { tab: s["tab"] as Tab } : {}),
   head: () => ({
     meta: [
-      { title: "App dashboard — Build88" },
+      { title: "App dashboard — Builder88" },
       { name: "description", content: "Analytics, team, access, domain, integrations and automations for your app." },
-      { property: "og:title", content: "App dashboard — Build88" },
-      { property: "og:description", content: "Manage your Build88 app." },
+      { property: "og:title", content: "App dashboard — Builder88" },
+      { property: "og:description", content: "Manage your Builder88 app." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -266,7 +266,7 @@ function Domain({ project }: { project: P }) {
       {project.custom_domain && <p className="mt-3 break-all text-sm">Previously saved, not connected: {project.custom_domain}</p>}
       {project.published && project.visibility === "public" && project.slug ? (
         <Button variant="glass" asChild className="mt-4"><a href={`/a/${project.slug}`} target="_blank" rel="noopener noreferrer"><Globe />Open published app</a></Button>
-      ) : <p className="mt-4 text-sm text-muted-foreground">Publish the app to get its working Build88 address.</p>}
+      ) : <p className="mt-4 text-sm text-muted-foreground">Publish the app to get its working Builder88 address.</p>}
     </Card>
   );
 }

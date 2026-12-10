@@ -1,6 +1,6 @@
 /**
- * Parent-page side of the generated-app runtime. Receives window.Build88 calls
- * from the sandboxed iframe and forwards them to Build88's server.
+ * Parent-page side of the generated-app runtime. Receives window.Builder88 calls
+ * from the sandboxed iframe and forwards them to Builder88's server.
  * Browser-only, holds no secrets: preview calls carry the maker's session token,
  * live calls are identified only by the public app's slug.
  */

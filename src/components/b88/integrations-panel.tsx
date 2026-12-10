@@ -46,7 +46,7 @@ export function IntegrationsPanel({ projectId, projectName, canEdit }: { project
           })}
         </div>
       )}
-      <p className="mt-5 text-xs text-muted-foreground">Each integration runs as the teammate who set it up. Build88 stores connections encrypted and never shows them to the app or its visitors.</p>
+      <p className="mt-5 text-xs text-muted-foreground">Each integration runs as the teammate who set it up. Builder88 stores connections encrypted and never shows them to the app or its visitors.</p>
     </section>
   );
 }
@@ -92,7 +92,7 @@ function IntegrationCard({ meta, row, projectId, projectName, canEdit, connectin
       </div>
 
       {!row.available ? (
-        <p className="mt-4 rounded-lg bg-surface-2/60 p-3 text-xs text-muted-foreground">Coming soon — a workspace admin needs to switch on {meta.name} for Build88 first.</p>
+        <p className="mt-4 rounded-lg bg-surface-2/60 p-3 text-xs text-muted-foreground">Coming soon — a workspace admin needs to switch on {meta.name} for Builder88 first.</p>
       ) : integ && !editing ? (
         <div className="mt-4 flex flex-1 flex-col">
           <ConfigSummary id={meta.id} config={integ.config} />
@@ -162,7 +162,7 @@ function SetupForm({ meta, initial, projectId, projectName, accountLabel, onCanc
     setSaving(true);
     try {
       await save({ data: { projectId, connectorId: meta.id, config: cfg } });
-      toast.success(`${meta.name} is ready for ${projectName}`, { description: "Ask Build88 to use it, e.g. “notify me when someone signs up”." });
+      toast.success(`${meta.name} is ready for ${projectName}`, { description: "Ask Builder88 to use it, e.g. “notify me when someone signs up”." });
       onSaved();
     } catch (err) {
       toast.error((err as Error).message);
@@ -232,7 +232,7 @@ function SheetPicker({ cfg, set, projectName }: { cfg: IntegrationConfig; set: <
   async function makeNew() {
     setCreating(true);
     try {
-      const s = await create({ data: { title: `${projectName} — Build88 data` } });
+      const s = await create({ data: { title: `${projectName} — Builder88 data` } });
       set("spreadsheetId", s.spreadsheetId);
       set("sheetName", s.firstSheet);
       toast.success(`Created “${s.title}” in your Google Drive`);

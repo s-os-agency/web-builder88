@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Runtime API for generated apps (window.Build88). Public by design: live apps are
+// Runtime API for generated apps (window.Builder88). Public by design: live apps are
 // used by anonymous visitors. The handler resolves the app (published + public, or
 // a signed-in teammate for previews) and checks the app's enabled plugins.
 export const Route = createFileRoute("/api/public/bridge")({

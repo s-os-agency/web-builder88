@@ -12,10 +12,10 @@ import { isTemplateAvailable } from "@/lib/publishing";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Build88 — Turn your words into working apps" },
-      { name: "description", content: "Describe your idea and Build88's AI builds the interface, data and logic in minutes. Publish in one click. No code required." },
-      { property: "og:title", content: "Build88 — Turn your words into working apps" },
-      { property: "og:description", content: "Describe it. Build88 builds it. Publish in one click." },
+      { title: "Builder88 — Turn your words into working apps" },
+      { name: "description", content: "Describe your idea and Builder88's AI builds the interface, data and logic in minutes. Publish in one click. No code required." },
+      { property: "og:title", content: "Builder88 — Turn your words into working apps" },
+      { property: "og:description", content: "Describe it. Builder88 builds it. Publish in one click." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = [
-  { n: "01", t: "Describe", d: "Tell Build88 what you need, like you'd explain it to a friend." },
+  { n: "01", t: "Describe", d: "Tell Builder88 what you need, like you'd explain it to a friend." },
   { n: "02", t: "Refine", d: "Chat to tweak features, style it, or switch to Discuss mode to think it through." },
   { n: "03", t: "Publish", d: "One click and your app is live on a shareable link, ready for users." },
 ];
@@ -35,7 +35,7 @@ function Home() {
     queryFn: async () => {
       const { data, error } = await supabase.from("templates").select("id,name,description,category,price_label,uses,author_name,html").eq("price_label", "Free").order("uses", { ascending: false }).limit(3);
       if (error) throw error;
-      return (data ?? []).filter((t) => isTemplateAvailable(t.price_label));
+      return (data ?? []).filter((t) => isTemplateAvailable(t.price_label, null));
     },
   });
   return (
@@ -51,7 +51,7 @@ function Home() {
             If you can describe it, <span className="text-gradient">you can build it.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-            Type your idea in plain words. Build88 turns it into a working app in minutes and puts it online with one click.
+            Type your idea in plain words. Builder88 turns it into a working app in minutes and puts it online with one click.
           </p>
           <div className="mt-10"><PromptBox /></div>
           <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">

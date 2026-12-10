@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Serves uploaded files by their unguessable path (<project>/<folder>/<uuid>-<name>).
 // Only harmless types render inline; everything else downloads, and responses are
-// sandboxed so an uploaded file can never run script on the Build88 origin.
+// sandboxed so an uploaded file can never run script on the Builder88 origin.
 export const Route = createFileRoute("/api/public/files/$")({
   server: {
     handlers: {

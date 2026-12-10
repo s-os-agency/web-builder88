@@ -1,4 +1,4 @@
-/** Verifies a Build88 bearer token on server routes (they skip server-fn middleware). */
+/** Verifies a Builder88 bearer token on server routes (they skip server-fn middleware). */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 

@@ -35,10 +35,10 @@ export const Route = createFileRoute("/a/$slug")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `${loaderData.name} — made with Build88` : "App unavailable — Build88" },
-      { name: "description", content: loaderData?.description || "An app built with Build88." },
-      { property: "og:title", content: loaderData?.name ?? "Build88 app" },
-      { property: "og:description", content: loaderData?.description || "An app built with Build88." },
+      { title: loaderData ? `${loaderData.name} — made with Builder88` : "App unavailable — Builder88" },
+      { name: "description", content: loaderData?.description || "An app built with Builder88." },
+      { property: "og:title", content: loaderData?.name ?? "Builder88 app" },
+      { property: "og:description", content: loaderData?.description || "An app built with Builder88." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/a/$slug")({
       <LogoMark className="size-12" />
       <h1 className="text-3xl font-bold">This app isn't available</h1>
       <p className="text-muted-foreground">It may be private or not published yet.</p>
-      <Link to="/" className="text-primary">Build your own with Build88 →</Link>
+      <Link to="/" className="text-primary">Build your own with Builder88 →</Link>
     </div>
   ),
   component: PublicApp,
@@ -69,7 +69,7 @@ function PublicApp() {
     <div className="fixed inset-0">
       <iframe ref={frameRef} title={app.name} srcDoc={sandboxHtml(app.html ?? "", `pub_${slug}`)} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" className="h-full w-full border-0 bg-foreground" />
       <a href="/" className="fixed bottom-4 right-4 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs font-medium shadow-card backdrop-blur">
-        <LogoMark className="size-4" /> Made with Build88
+        <LogoMark className="size-4" /> Made with Builder88
       </a>
     </div>
   );

@@ -23,7 +23,7 @@ describe("managed app-email sending", () => {
   it("sends from builder88.io and preserves event deduplication", async () => {
     await expect(sendTemplateEmail("app-notification", "recipient@example.com", { idempotencyKey: "app-update-event-123" })).resolves.toEqual({ sent: true });
     expect(send).toHaveBeenCalledWith(expect.objectContaining({
-      from: { name: "Build88", address: "noreply@builder88.io" },
+      from: { name: "Builder88", address: "noreply@builder88.io" },
       sender_domain: "builder88.io", to: "recipient@example.com", idempotency_key: "app-update-event-123", purpose: "transactional",
     }), expect.any(Object));
   });

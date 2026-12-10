@@ -1,6 +1,6 @@
 /**
  * Skills are reusable instructions the AI follows while building. Built-in
- * skills ship with Build88; makers write their own on the Skills page and can
+ * skills ship with Builder88; makers write their own on the Skills page and can
  * share them with the community. Project refs: "builtin:<key>" or a skill id.
  */
 export type SkillDef = {
@@ -8,7 +8,7 @@ export type SkillDef = {
   title: string;
   description: string;
   instructions: string;
-  /** Shown as the author line; built-ins without one are "By Build88". */
+  /** Shown as the author line; built-ins without one are "By Builder88". */
   collection?: string;
 };
 
@@ -68,8 +68,8 @@ export const BUILTIN_SKILLS: SkillDef[] = [
 3. Checkout: a clear form (name, email, phone, address), order summary with shipping and tax lines, then an order confirmation screen with the order number.
 4. Merchant management: only provide private, device-local management for a personal tool. Never put inventory/order writes or customer records behind a pretend "Admin" tab in a public app; secure generated-app visitor roles are not available.
 5. Money: store every amount as an integer in minor units (cents; fils for AED, so 100 AED = 10000) and format with Intl.NumberFormat. Never use floating-point math for totals.
-6. Public Cloud records are readable by app visitors: never store customer contact details, addresses or private orders there. Collect non-sensitive order requests only if the owner has configured a real enabled integration to receive them. Emit Build88.emit("order", nonSensitiveOrderSummary) after a successful order request; do not report fulfillment or payment as complete.
-7. Payments: Build88 apps can't charge cards. NEVER render a demo card option or ask for/store card numbers. Only offer pay-on-delivery or bank transfer when the maker supplies actual fulfillment instructions; otherwise explain that checkout needs a real payment/fulfillment service and omit the checkout control.
+6. Public Cloud records are readable by app visitors: never store customer contact details, addresses or private orders there. Collect non-sensitive order requests only if the owner has configured a real enabled integration to receive them. Emit Builder88.emit("order", nonSensitiveOrderSummary) after a successful order request; do not report fulfillment or payment as complete.
+7. Payments: Builder88 apps can't charge cards. NEVER render a demo card option or ask for/store card numbers. Only offer pay-on-delivery or bank transfer when the maker supplies actual fulfillment instructions; otherwise explain that checkout needs a real payment/fulfillment service and omit the checkout control.
 8. Add Open Graph title and description tags for sharing.`,
   },
   {
@@ -114,7 +114,7 @@ export const BUILTIN_SKILLS: SkillDef[] = [
 - The 30-second hook: real action within 15 seconds, a first reward within 60 seconds, and a complete micro-loop (play → reward → upgrade/retry) within 3 minutes.
 - Screens: title, how-to-play, game, pause, game over with score, best score and "Play again". Keyboard AND touch controls (on-screen buttons on mobile), sound effects with a mute toggle (Web Audio, no external files needed).
 - Deliver the actual playable game, not an autopilot demo or visual mockup; every start, pause and retry control must work.
-- Retention: save best score and progress in localStorage, add a daily challenge with a seeded level and a streak counter. When the Cloud database plugin is on, add a global leaderboard with Build88.db.
+- Retention: save best score and progress in localStorage, add a daily challenge with a seeded level and a streak counter. When the Cloud database plugin is on, add a global leaderboard with Builder88.db.
 - Strong game feel: screen shake, particles, easing, juicy feedback on hits and wins, and difficulty that ramps up smoothly.`,
   },
   {
@@ -125,7 +125,7 @@ export const BUILTIN_SKILLS: SkillDef[] = [
     instructions: `Follow the test-first rule for the app's business logic:
 - Put every rule that matters (prices, totals, discounts, dates, validation, scoring, permissions) in small pure functions at the top of the script, separate from the UI.
 - Write a self-test suite next to them: a list of { name, run } cases that assert concrete inputs and outputs, including edge cases (empty input, zero, negative, very large values, invalid dates).
-- Run the suite automatically when the URL contains ?selftest and show a small results panel (passed / failed with the expected vs. actual value). On any failure also call console.error("Self-test failed: <name>") so Build88's /fix can see it.
+- Run the suite automatically when the URL contains ?selftest and show a small results panel (passed / failed with the expected vs. actual value). On any failure also call console.error("Self-test failed: <name>") so Builder88's /fix can see it.
 - Never change a rule without updating its tests in the same build. Keep the suite fast (under 50 ms).`,
   },
   {
@@ -146,7 +146,7 @@ export const BUILTIN_SKILLS: SkillDef[] = [
     collection: CATALOG,
     instructions: `Build the app securely:
 - Never insert user-provided text with innerHTML; use textContent or escape it first. If rich text is required, sanitize with DOMPurify.
-- Never put API keys, passwords or tokens in the app's code — the app is public. Use Build88 plugins for integrations instead.
+- Never put API keys, passwords or tokens in the app's code — the app is public. Use Builder88 plugins for integrations instead.
 - Validate and limit every input (type, length, format) before saving or sending it, and show clear inline errors.
 - No eval(), new Function() or inline event handlers built from user data. Open external links with rel="noopener noreferrer".
 - Remember that Cloud database records are visible to everyone using the app: never store passwords, payment details or private documents there, and show only the fields each screen needs.`,
@@ -166,7 +166,7 @@ IMMERSION STACK — all five layers; every element belongs to the fiction:
 
 LOOK: one dominant mood hue with multi-stop radial atmospheric gradients; a wide or technical display face for signage (e.g. Unbounded, Syncopate, Chakra Petch) paired with a highly legible body face. Avoid the overused neon/synthwave look unless asked.
 
-DESTINATION: progress 1.0 lands on a threshold door with an in-world action ("Enter the Expanse", "Initialize link") that does something real — open a trailer, join a waitlist (saved with Build88.db when the Cloud database plugin is on, plus Build88.emit("waitlist", data)), or start an interactive terminal.
+DESTINATION: progress 1.0 lands on a threshold door with an in-world action ("Enter the Expanse", "Initialize link") that does something real — open a trailer, join a waitlist (saved with Builder88.db when the Cloud database plugin is on, plus Builder88.emit("waitlist", data)), or start an interactive terminal.
 
 PERFORMANCE: text and the threshold paint without waiting for 3D (LCP ≤ 2 s desktop, ≤ 3 s mobile); ≤ 16 ms of work per frame inside ONE requestAnimationFrame loop; cap devicePixelRatio at 2; keep particles around 5,000 or fewer on mobile; generate textures procedurally instead of downloading heavy assets; pause rendering on document.visibilitychange and when the canvas is off-screen (IntersectionObserver).
 

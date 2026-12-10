@@ -1,5 +1,5 @@
 /**
- * Server side of the generated-app runtime (window.Build88). Server-only.
+ * Server side of the generated-app runtime (window.Builder88). Server-only.
  * Live calls are identified by a public app's slug; preview calls by the
  * maker's session. Each action is checked against the app's enabled plugins.
  */

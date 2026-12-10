@@ -14,10 +14,10 @@ export const Route = createFileRoute("/_authenticated/projects")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
   head: () => ({
     meta: [
-      { title: "My apps — Build88" },
-      { name: "description", content: "All the apps you've built with Build88." },
-      { property: "og:title", content: "My apps — Build88" },
-      { property: "og:description", content: "All the apps you've built with Build88." },
+      { title: "My apps — Builder88" },
+      { name: "description", content: "All the apps you've built with Builder88." },
+      { property: "og:title", content: "My apps — Builder88" },
+      { property: "og:description", content: "All the apps you've built with Builder88." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

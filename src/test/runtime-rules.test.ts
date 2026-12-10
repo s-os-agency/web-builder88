@@ -72,8 +72,8 @@ describe("uploaded files", () => {
 describe("AI instructions", () => {
   it("documents only the enabled plugins and includes skills", () => {
     const t = buildInstructions({ mode: "build", plugins: ["slack"], skills: [{ title: "Brand voice", instructions: "Be playful." }] });
-    expect(t).toContain("Build88.slack.send");
-    expect(t).not.toContain("Build88.db.collection");
+    expect(t).toContain("Builder88.slack.send");
+    expect(t).not.toContain("Builder88.db.collection");
     expect(t).toContain("### Brand voice");
   });
   it("keeps discuss mode code-free", () => {

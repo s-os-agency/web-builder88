@@ -54,8 +54,8 @@ export function useConnect(onDone?: () => void) {
       const completion = waitForOAuthCompletion(popup, connectorId);
       popup.location.href = authorizationUrl;
       const code = await completion;
-      // Exchange here, never in the popup: the popup has no Build88 session.
-      if (!code) throw new Error(`${name} connected, but Build88 can't keep using it in the background. A workspace admin needs to allow offline access for ${name}.`);
+      // Exchange here, never in the popup: the popup has no Builder88 session.
+      if (!code) throw new Error(`${name} connected, but Builder88 can't keep using it in the background. A workspace admin needs to allow offline access for ${name}.`);
       await complete({ data: { connectorId, code } });
       toast.success(reconnect ? `Reconnected to ${name}` : `Connected to ${name}`);
       onDone?.();

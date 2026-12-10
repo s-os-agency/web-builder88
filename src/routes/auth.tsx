@@ -20,10 +20,10 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Sign in — Build88" },
-      { name: "description", content: "Sign in or create your free Build88 account." },
-      { property: "og:title", content: "Sign in to Build88" },
-      { property: "og:description", content: "Create your free Build88 account and start building." },
+      { title: "Sign in — Builder88" },
+      { name: "description", content: "Sign in or create your free Builder88 account." },
+      { property: "og:title", content: "Sign in to Builder88" },
+      { property: "og:description", content: "Create your free Builder88 account and start building." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -115,7 +115,7 @@ function AuthPage() {
                 <Button variant="hero" type="submit" disabled={busy} className="h-11 w-full">{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</Button>
               </form>
               <p className="mt-6 text-center text-sm text-muted-foreground">
-                {mode === "signup" ? "Already have an account?" : "New to Build88?"}{" "}
+                {mode === "signup" ? "Already have an account?" : "New to Builder88?"}{" "}
                 <button className="font-medium text-primary" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Sign in" : "Create one"}</button>
               </p>
             </>
@@ -126,7 +126,7 @@ function AuthPage() {
         <div className="absolute inset-0 grid-lines" aria-hidden />
         <div className="relative flex h-full flex-col justify-end p-12">
           <p className="max-w-md font-display text-4xl font-semibold leading-tight">"I described a booking app over coffee. It was live before I finished the cup."</p>
-          <p className="mt-4 text-muted-foreground">— A Build88 maker</p>
+          <p className="mt-4 text-muted-foreground">— A Builder88 maker</p>
         </div>
       </div>
     </div>

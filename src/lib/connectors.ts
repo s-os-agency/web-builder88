@@ -1,5 +1,5 @@
 /**
- * Real third-party connections. Each Build88 user connects their OWN account
+ * Real third-party connections. Each Builder88 user connects their OWN account
  * (per-user OAuth through Lovable's connector gateway). Safe for the browser:
  * only names, scopes and env-var NAMES live here — never secrets.
  */

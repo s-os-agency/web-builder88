@@ -486,16 +486,69 @@ export type Database = {
         }
         Relationships: []
       }
+      template_purchases: {
+        Row: {
+          created_at: string
+          intent_id: string
+          template_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          intent_id: string
+          template_id: string
+        }
+        Update: {
+          created_at?: string
+          intent_id?: string
+          template_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "template_purchases_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      template_sources: {
+        Row: {
+          html: string
+          template_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          html: string
+          template_id: string
+        }
+        Update: {
+          html?: string
+          template_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "template_sources_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: true
+            referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       templates: {
         Row: {
           author_id: string | null
           author_name: string
           category: string
           created_at: string
+          currency: string
           description: string
           html: string
           id: string
           name: string
+          price_fils: number | null
           price_label: string
           uses: number
         }
@@ -505,10 +558,12 @@ export type Database = {
           author_name?: string
           category?: string
           created_at?: string
+          currency?: string
           description?: string
           html: string
           id?: string
           name: string
+          price_fils?: number | null
           price_label?: string
           uses?: number
         }
@@ -517,10 +572,12 @@ export type Database = {
           author_name?: string
           category?: string
           created_at?: string
+          currency?: string
           description?: string
           html?: string
           id?: string
           name?: string
+          price_fils?: number | null
           price_label?: string
           uses?: number
         }

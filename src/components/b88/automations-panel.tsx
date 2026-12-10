@@ -68,7 +68,7 @@ export function AutomationsPanel({ projectId, canEdit }: { projectId: string; ca
       {canEdit && (
         <section className="rounded-2xl border border-border bg-surface/60 p-6 shadow-card">
           <h2 className="text-lg font-semibold">New automation</h2>
-          <p className="mt-1 text-sm text-muted-foreground">When something happens in your app — or on a schedule — Build88 does the work in the background.</p>
+          <p className="mt-1 text-sm text-muted-foreground">When something happens in your app — or on a schedule — Builder88 does the work in the background.</p>
           <form onSubmit={create} className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="auto-name">Name</Label>

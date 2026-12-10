@@ -1,5 +1,5 @@
 /**
- * Real Slack / Google calls, made as the Build88 user who connected the account.
+ * Real Slack / Google calls, made as the Builder88 user who connected the account.
  * Server-only.
  */
 import { appUserReconnectRequired, callAsAppUser } from "@/integrations/lovable/appUserConnector";
@@ -60,7 +60,7 @@ async function call<T = Record<string, unknown>>(userId: string, connectorId: Co
 function slackErrorText(code?: string): string {
   switch (code) {
     case "channel_not_found": return "Slack can't find that channel. Pick another channel in the dashboard.";
-    case "not_in_channel": return "The Build88 Slack app isn't in that channel yet. Invite it or pick a public channel.";
+    case "not_in_channel": return "The Builder88 Slack app isn't in that channel yet. Invite it or pick a public channel.";
     case "is_archived": return "That Slack channel is archived.";
     case "missing_scope": return "Slack needs extra permission. Reconnect Slack on the Connections page.";
     case "msg_too_long": return "That Slack message is too long.";

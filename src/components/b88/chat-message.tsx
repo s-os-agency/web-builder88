@@ -123,7 +123,7 @@ export function GoalCard({ goal, running, onStop }: { goal: GoalState; running: 
       </ol>
       {goal.finished && (
         <p className={`mt-4 text-xs ${failed ? "text-destructive" : "text-muted-foreground"}`}>
-          {failed ? "A step didn't finish. Ask Build88 to continue or try again." : stopped ? "Stopped. Everything built so far is saved." : "Goal complete — every step is built and saved as a version."}
+          {failed ? "A step didn't finish. Ask Builder88 to continue or try again." : stopped ? "Stopped. Everything built so far is saved." : "Goal complete — every step is built and saved as a version."}
         </p>
       )}
     </div>

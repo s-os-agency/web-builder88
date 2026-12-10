@@ -14,10 +14,10 @@ import { CONNECTORS } from "@/lib/connectors";
 export const Route = createFileRoute("/_authenticated/connections")({
   head: () => ({
     meta: [
-      { title: "Connections — Build88" },
+      { title: "Connections — Builder88" },
       { name: "description", content: "Connect Slack, Google Sheets, Gmail and Google Calendar once and use them in every app you build." },
-      { property: "og:title", content: "Connections — Build88" },
-      { property: "og:description", content: "Connect your tools once and use them in every Build88 app." },
+      { property: "og:title", content: "Connections — Builder88" },
+      { property: "og:description", content: "Connect your tools once and use them in every Builder88 app." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -43,7 +43,7 @@ function Connections() {
       <main className="mx-auto max-w-5xl px-5 py-10">
         <h1 className="text-3xl font-bold">Connections</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">Connect your accounts once. Then switch them on for any app in its dashboard — no API keys, no code.</p>
-        <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" />Build88 stores connections encrypted and only uses them for the apps you set up.</div>
+        <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-primary" />Builder88 stores connections encrypted and only uses them for the apps you set up.</div>
 
         {isLoading ? (
           <div className="mt-8 grid gap-4 sm:grid-cols-2">{CONNECTORS.map((c) => <div key={c.id} className="h-40 animate-pulse rounded-2xl bg-surface" />)}</div>

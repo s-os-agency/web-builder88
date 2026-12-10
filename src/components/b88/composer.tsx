@@ -10,9 +10,9 @@ export type ComposerMode = "build" | "discuss" | "goal";
 type Pending = { id: string; name: string; kind: ChatAttachment["kind"]; preview?: string; done?: ChatAttachment; error?: string };
 
 const PLACEHOLDER: Record<ComposerMode, string> = {
-  build: "Ask Build88 to build or change something… (type / for commands)",
+  build: "Ask Builder88 to build or change something… (type / for commands)",
   discuss: "Brainstorm ideas, ask questions…",
-  goal: "Describe a bigger goal — Build88 plans it and builds it step by step",
+  goal: "Describe a bigger goal — Builder88 plans it and builds it step by step",
 };
 
 export function Composer(props: {
@@ -141,7 +141,7 @@ export function Composer(props: {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
           }}
           rows={2}
-          aria-label="Message Build88"
+          aria-label="Message Builder88"
           placeholder={PLACEHOLDER[mode]}
           className="w-full resize-none bg-transparent px-2 py-1 text-sm outline-none placeholder:text-muted-foreground"
         />

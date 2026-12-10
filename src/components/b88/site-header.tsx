@@ -53,7 +53,7 @@ export function SiteFooter() {
         <div className="flex gap-6 text-sm text-muted-foreground">
           {NAV.map((n) => <Link key={n.to} to={n.to} className="hover:text-foreground">{n.label}</Link>)}
         </div>
-        <p className="text-xs text-muted-foreground">© 2026 Build88</p>
+        <p className="text-xs text-muted-foreground">© 2026 Builder88</p>
       </div>
     </footer>
   );

@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/features")({
   head: () => ({
     meta: [
-      { title: "Features — Build88" },
+      { title: "Features — Builder88" },
       { name: "description", content: "AI chat with Build and Discuss modes, one-click publishing, styling tools, integrations, automations and analytics." },
-      { property: "og:title", content: "Build88 features" },
+      { property: "og:title", content: "Builder88 features" },
       { property: "og:description", content: "Everything you need to go from idea to live app." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/features")({
 });
 
 const MODES = [
-  { t: "Build mode", d: "Describe a change and Build88 rewrites the app live: new screens, data, logic and styling. Every change is saved as a version you can restore." },
+  { t: "Build mode", d: "Describe a change and Builder88 rewrites the app live: new screens, data, logic and styling. Every change is saved as a version you can restore." },
   { t: "Discuss mode", d: "Brainstorm, ask questions and plan before anything changes. When you're ready, send the idea to Build mode with one tap." },
 ];
 

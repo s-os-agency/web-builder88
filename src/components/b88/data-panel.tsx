@@ -66,7 +66,7 @@ export function DataPanel({ projectId, canEdit }: { projectId: string; canEdit: 
         <div className="mt-6 flex flex-col items-center rounded-xl border border-dashed border-border p-8 text-center">
           <Database className="size-7 text-muted-foreground" />
           <p className="mt-3 font-medium">No data yet</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">Turn on the Cloud database plugin in the builder and ask Build88 to save things like sign-ups, orders or tasks.</p>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">Turn on the Cloud database plugin in the builder and ask Builder88 to save things like sign-ups, orders or tasks.</p>
         </div>
       ) : (
         <>
