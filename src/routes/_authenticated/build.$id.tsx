@@ -23,7 +23,7 @@ import { attachBridge } from "@/lib/bridge";
 import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/lib/commands";
 import { PLUGINS, pluginByKey, type Plugin } from "@/lib/plugins";
 import { BUILTIN_PREFIX, BUILTIN_SKILLS } from "@/lib/skills";
-import type { ChatAttachment } from "@/lib/uploads";
+import { takeStartAttachments, type ChatAttachment } from "@/lib/uploads";
 
 export const Route = createFileRoute("/_authenticated/build/$id")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
