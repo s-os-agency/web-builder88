@@ -130,7 +130,7 @@ function Builder() {
   useEffect(() => {
     if (initialPrompt && project && savedMsgs && savedMsgs.length === 0 && !autoSent.current) {
       autoSent.current = true;
-      void handleSubmit(initialPrompt, []);
+      void handleSubmit(initialPrompt, takeStartAttachments(id));
     }
   }, [initialPrompt, project, savedMsgs]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -351,7 +351,8 @@ function Builder() {
     if (!parsed) {
       setInput("");
       if (mode === "goal") return runGoal(text, attachments);
-      void runAI({ prompt: text, mode, attachments });
+      if (mode === "plan") return handleSubmit(`/plan ${text}`, attachments);
+      void runAI({ prompt: text, mode: mode === "discuss" ? "discuss" : "build", attachments });
       return;
     }
     if (parsed.kind === "unknown") { toast.error(`Unknown command ${parsed.raw}`, { description: "Type /help to see every command." }); return; }

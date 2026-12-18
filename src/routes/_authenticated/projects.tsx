@@ -1,14 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Plus, Lock, Sparkle, Trash2 } from "lucide-react";
+import { Plus, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
 import { localDb as supabase, deleteLocalProject } from "@/lib/local-db";
 import { nameFromPrompt } from "@/lib/html";
-import { StartModeSelector } from "@/components/b88/start-mode";
-import { firstPrompt, type StartMode } from "@/lib/commands";
+import { PromptBox } from "@/components/b88/prompt-box";
 
 export const Route = createFileRoute("/_authenticated/projects")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
@@ -29,8 +28,6 @@ export const Route = createFileRoute("/_authenticated/projects")({
 function Projects() {
   const { prompt } = Route.useSearch();
   const navigate = useNavigate();
-  const [idea, setIdea] = useState("");
-  const [mode, setMode] = useState<StartMode>("build");
   const started = useRef(false);
   const { data: projects, isLoading, refetch } = useQuery({
     queryKey: ["projects"],
@@ -55,11 +52,7 @@ function Projects() {
       <main className="mx-auto max-w-7xl px-5 py-10">
         <div className="rounded-3xl border border-border bg-ocean p-6 md:p-10">
           <h1 className="text-3xl font-bold md:text-4xl">What will you build today?</h1>
-          <div className="mt-5"><StartModeSelector mode={mode} onChange={setMode} /></div>
-          <form onSubmit={(e) => { e.preventDefault(); const p = firstPrompt(idea, mode); if (p) create(p); }} className="mt-3 flex flex-col gap-3 sm:flex-row">
-            <input value={idea} onChange={(e) => setIdea(e.target.value)} aria-label="Describe your app" placeholder="e.g. A booking app for my barber shop" className="h-12 min-w-0 flex-1 rounded-full border border-border bg-background/70 px-5 outline-none focus:border-primary" />
-            <Button variant="hero" size="xl" type="submit" disabled={!idea.trim()}><Sparkle /> {mode === "plan" ? "Create plan" : mode === "goal" ? "Start goal" : "Build it"}</Button>
-          </form>
+          <div className="mt-5 max-w-2xl"><PromptBox autoFocus glow={false} /></div>
         </div>
 
         <div className="mt-10 flex items-center justify-between">
@@ -72,9 +65,9 @@ function Projects() {
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
               <div key={p.id} className="group overflow-hidden rounded-2xl border border-border bg-surface shadow-card transition hover:border-primary/40">
-                <Link to="/build/$id" params={{ id: p.id }} className="block h-44 overflow-hidden bg-background">
+                <Link to="/build/$id" params={{ id: p.id }} className="relative block h-44 overflow-hidden bg-background">
                   {p.html ? (
-                    <iframe title={p.name} srcDoc={p.html} sandbox="" tabIndex={-1} className="pointer-events-none h-[200%] w-[200%] origin-top-left scale-50 border-0" />
+                    <iframe title={p.name} srcDoc={p.html} sandbox="" tabIndex={-1} className="pointer-events-none absolute left-0 top-0 h-[200%] w-[200%] max-w-none origin-top-left scale-50 border-0" />
                   ) : (
                     <div className="flex h-full items-center justify-center bg-ocean text-sm text-muted-foreground">Not built yet</div>
                   )}

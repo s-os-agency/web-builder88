@@ -44,4 +44,21 @@ export async function uploadAsset(projectId: string, input: File): Promise<ChatA
   return att;
 }
 
+const stashKey = (projectId: string) => `b88_start_files_${projectId}`;
+
+/** Files attached on a start page travel with the first request into the builder. */
+export function stashStartAttachments(projectId: string, attachments: ChatAttachment[]) {
+  if (attachments.length) sessionStorage.setItem(stashKey(projectId), JSON.stringify(attachments));
+}
+
+export function takeStartAttachments(projectId: string): ChatAttachment[] {
+  try {
+    const raw = sessionStorage.getItem(stashKey(projectId));
+    sessionStorage.removeItem(stashKey(projectId));
+    return raw ? (JSON.parse(raw) as ChatAttachment[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export { fileUrl };

@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUp, Paperclip } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { StartModeSelector } from "@/components/b88/start-mode";
+import { toast } from "sonner";
+import { Composer } from "@/components/b88/composer";
 import { firstPrompt, type StartMode } from "@/lib/commands";
+import { nameFromPrompt } from "@/lib/html";
+import { localDb } from "@/lib/local-db";
+import { stashStartAttachments, type ChatAttachment } from "@/lib/uploads";
 
 const IDEAS = [
   "a CRM for my yoga studio with class bookings",
@@ -12,58 +14,61 @@ const IDEAS = [
   "a client portal to share invoices and files",
   "a recipe planner that builds my grocery list",
 ];
+const START_COMMANDS = ["AI"];
 
-export function PromptBox({ autoFocus = false }: { autoFocus?: boolean }) {
+/** The builder's chat box on the start pages: the first message creates the app and opens the builder. */
+export function PromptBox({ autoFocus = false, glow = true }: { autoFocus?: boolean; glow?: boolean }) {
   const [value, setValue] = useState("");
   const [mode, setMode] = useState<StartMode>("build");
-  const [idea, setIdea] = useState(0);
-  const [typed, setTyped] = useState("");
+  const projectId = useRef<Promise<string> | null>(null);
+  const sending = useRef(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const target = IDEAS[idea] ?? "";
-    if (typed.length < target.length) {
-      const t = setTimeout(() => setTyped(target.slice(0, typed.length + 1)), 40);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => { setTyped(""); setIdea((idea + 1) % IDEAS.length); }, 2200);
-    return () => clearTimeout(t);
-  }, [typed, idea]);
+  function ensureProject(): Promise<string> {
+    projectId.current ??= (async () => {
+      const { data, error } = await localDb.from("projects").insert({ name: "Untitled app", description: null }).select("id").single();
+      if (error || !data) { projectId.current = null; throw new Error("Could not create the app"); }
+      return data.id;
+    })();
+    return projectId.current;
+  }
 
-  function submit() {
-    const prompt = firstPrompt(value, mode);
-    if (!prompt) return;
-    navigate({ to: "/projects", search: { prompt } });
+  async function submit(text: string, attachments: ChatAttachment[]) {
+    const prompt = firstPrompt(text, mode);
+    if (!prompt || sending.current) return;
+    sending.current = true;
+    try {
+      const id = await ensureProject();
+      await localDb.from("projects").update({ name: nameFromPrompt(prompt), description: prompt }).eq("id", id);
+      stashStartAttachments(id, attachments);
+      setValue("");
+      await navigate({ to: "/build/$id", params: { id }, search: { prompt } });
+    } catch (e) {
+      sending.current = false;
+      toast.error(e instanceof Error ? e.message : "Could not create the app");
+    }
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-2xl">
-      <div className="absolute -inset-px rounded-3xl bg-gradient-primary opacity-40 blur-xl" aria-hidden />
-      <div className="relative rounded-3xl border border-border bg-surface/90 p-3 text-left shadow-card backdrop-blur">
-        <StartModeSelector mode={mode} onChange={setMode} />
-        <div className="relative">
-          <textarea
-            autoFocus={autoFocus}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
-            rows={3}
-            aria-label="Describe your app"
-            className="w-full resize-none bg-transparent px-3 pt-2 text-base text-foreground outline-none placeholder:text-transparent md:text-lg"
-            placeholder="Describe your app"
-          />
-          {!value && (
-            <div className="pointer-events-none absolute left-3 top-2 text-base text-muted-foreground md:text-lg">
-              {mode === "plan" ? "Plan " : mode === "goal" ? "My goal: " : "Build me "}{typed}<span className="animate-caret text-primary">|</span>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center justify-between px-1 pt-1">
-          <span className="flex min-w-0 items-center gap-1.5 pr-2 text-xs text-muted-foreground"><Paperclip className="size-3.5 shrink-0" /> Add reference images in the builder</span>
-          <Button onClick={submit} disabled={!value.trim()} aria-label={mode === "plan" ? "Create plan" : mode === "goal" ? "Start goal" : "Build"} variant="hero" size="icon" className="size-10 shrink-0 rounded-full">
-            <ArrowUp className="size-5" />
-          </Button>
-        </div>
+    <div className="relative w-full text-left">
+      {glow && <div className="absolute -inset-px rounded-2xl bg-gradient-primary opacity-40 blur-xl" aria-hidden />}
+      <div className="relative">
+        <Composer
+          projectId={ensureProject}
+          autoFocus={autoFocus}
+          ideas={IDEAS}
+          commandGroups={START_COMMANDS}
+          value={value}
+          onChange={setValue}
+          mode={mode}
+          onModeChange={setMode}
+          busy={false}
+          onStop={() => {}}
+          onSubmit={(t, a) => void submit(t, a)}
+          menuExtras={[]}
+          textareaRef={textareaRef}
+        />
       </div>
     </div>
   );

@@ -1,22 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowUp, FileText, Hammer, Lightbulb, Loader2, Paperclip, Slash, Square, Target, X } from "lucide-react";
-import { commandMenu, type MenuItem } from "@/lib/commands";
+import { ArrowUp, FileText, Hammer, Lightbulb, ListChecks, Loader2, Paperclip, Slash, Square, Target, X } from "lucide-react";
+import { commandMenu, type MenuItem, type StartMode } from "@/lib/commands";
 import { classifyFile, fileUrl, uploadAsset, type ChatAttachment } from "@/lib/uploads";
 import { formatBytes } from "@/lib/files";
 
-export type ComposerMode = "build" | "discuss" | "goal";
+export type ComposerMode = StartMode;
 
 type Pending = { id: string; name: string; kind: ChatAttachment["kind"]; preview?: string; done?: ChatAttachment; error?: string };
 
 const PLACEHOLDER: Record<ComposerMode, string> = {
   build: "Ask Builder88 to build or change something… (type / for commands)",
+  plan: "Describe an idea — Builder88 writes a step-by-step plan first",
   discuss: "Brainstorm ideas, ask questions…",
   goal: "Describe a bigger goal — Builder88 plans it and builds it step by step",
 };
 
+/** Lead-in for the example ideas typed out on the start pages. */
+const LEAD: Record<ComposerMode, string> = { build: "Build me ", plan: "Plan ", discuss: "Let's talk about ", goal: "My goal: " };
+
 export function Composer(props: {
-  projectId: string;
+  /** The app files attach to; a function creates the app the first time it is needed. */
+  projectId: string | (() => Promise<string>);
+  autoFocus?: boolean;
+  /** Example ideas typed into the empty box until the visitor taps it. */
+  ideas?: string[];
+  /** Limit the command menu to these groups (start pages have no app yet). */
+  commandGroups?: string[];
   value: string;
   onChange: (v: string) => void;
   mode: ComposerMode;
@@ -33,7 +43,25 @@ export function Composer(props: {
   const [menuClosed, setMenuClosed] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const items = useMemo(() => (menuClosed ? [] : commandMenu(value, props.menuExtras)), [value, props.menuExtras, menuClosed]);
+  const groups = props.commandGroups;
+  const items = useMemo(() => (menuClosed ? [] : commandMenu(value, props.menuExtras).filter((i) => !groups || groups.includes(i.group))), [value, props.menuExtras, menuClosed, groups]);
+  const ideas = props.ideas;
+  const [focused, setFocused] = useState(false);
+  const [motion, setMotion] = useState(false);
+  const [idea, setIdea] = useState(0);
+  const [typed, setTyped] = useState("");
+  useEffect(() => { setMotion(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+  const animate = !!ideas?.length && motion && !focused && !value;
+  useEffect(() => {
+    if (!animate || !ideas) return;
+    const target = ideas[idea] ?? "";
+    if (typed.length < target.length) {
+      const t = setTimeout(() => setTyped(target.slice(0, typed.length + 1)), 40);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => { setTyped(""); setIdea((idea + 1) % ideas.length); }, 2200);
+    return () => clearTimeout(t);
+  }, [animate, ideas, typed, idea]);
   useEffect(() => { setActive(0); }, [value]);
   useEffect(() => { if (!value.startsWith("/")) setMenuClosed(false); }, [value]);
 
@@ -42,11 +70,14 @@ export function Composer(props: {
   async function addFiles(list: FileList | File[]) {
     const files = Array.from(list).slice(0, 6 - pending.length);
     if (!files.length) { toast.error("You can attach up to 6 files."); return; }
+    let projectId: string;
+    try { projectId = typeof props.projectId === "string" ? props.projectId : await props.projectId(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Could not attach files"); return; }
     for (const f of files) {
       const id = crypto.randomUUID();
       const kind = classifyFile(f);
       setPending((p) => [...p, { id, name: f.name, kind, ...(kind === "image" ? { preview: URL.createObjectURL(f) } : {}) }]);
-      uploadAsset(props.projectId, f)
+      uploadAsset(projectId, f)
         .then((done) => setPending((p) => p.map((x) => (x.id === id ? { ...x, done } : x))))
         .catch((e: Error) => { setPending((p) => p.map((x) => (x.id === id ? { ...x, error: e.message } : x))); toast.error(e.message); });
     }
@@ -105,7 +136,7 @@ export function Composer(props: {
         </div>
       )}
 
-      <div className={`rounded-2xl border bg-surface p-2 transition focus-within:border-primary/60 ${dragging ? "border-primary bg-primary/5" : "border-border"}`}>
+      <div className={`@container rounded-2xl border bg-surface p-2 transition focus-within:border-primary/60 ${dragging ? "border-primary bg-primary/5" : "border-border"}`}>
         {pending.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2 px-1">
             {pending.map((p) => (
@@ -127,7 +158,9 @@ export function Composer(props: {
         )}
         <textarea
           ref={props.textareaRef}
-          autoFocus
+          autoFocus={props.autoFocus ?? true}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onPaste={(e) => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); addFiles(files); } }}
@@ -142,12 +175,13 @@ export function Composer(props: {
           }}
           rows={2}
           aria-label="Message Builder88"
-          placeholder={PLACEHOLDER[mode]}
+          placeholder={animate ? `${LEAD[mode]}${typed}` : PLACEHOLDER[mode]}
           className="w-full resize-none bg-transparent px-2 py-1 text-sm outline-none placeholder:text-muted-foreground"
         />
         <div className="flex items-center gap-1">
-          <div className="flex rounded-full bg-background p-0.5 text-xs">
+          <div role="group" aria-label="Chat mode" className="flex rounded-full bg-background p-0.5 text-xs">
             <ModeBtn on={mode === "build"} onClick={() => props.onModeChange("build")} icon={<Hammer className="size-3" />} label="Build" />
+            <ModeBtn on={mode === "plan"} onClick={() => props.onModeChange("plan")} icon={<ListChecks className="size-3" />} label="Plan" />
             <ModeBtn on={mode === "discuss"} onClick={() => props.onModeChange("discuss")} icon={<Lightbulb className="size-3" />} label="Discuss" />
             <ModeBtn on={mode === "goal"} onClick={() => props.onModeChange("goal")} icon={<Target className="size-3" />} label="Goal" />
           </div>
@@ -172,8 +206,8 @@ export function Composer(props: {
 
 function ModeBtn({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
   return (
-    <button onClick={onClick} aria-pressed={on} className={`flex items-center gap-1 rounded-full px-2.5 py-1 ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-      {icon}{label}
+    <button type="button" onClick={onClick} aria-pressed={on} aria-label={label} title={label} className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+      {icon}<span className={on ? "" : "hidden @md:inline"}>{label}</span>
     </button>
   );
 }
