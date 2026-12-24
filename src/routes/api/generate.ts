@@ -32,9 +32,10 @@ export const Route = createFileRoute("/api/generate")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // No sign-in: apps live in the visitor's browser, which sends its plugins and skills.
-        const { createClient } = await import("@supabase/supabase-js");
-        const sb = createClient(process.env["SUPABASE_URL"]!, process.env["SUPABASE_PUBLISHABLE_KEY"]!, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { userFromRequest } = await import("@/lib/request-auth.server");
+        const user = await userFromRequest(request);
+        if (!user) return new Response("Sign in before generating.", { status: 401 });
+        const sb = user.sb;
 
         const body = (await request.json()) as Body;
         if (!UUID.test(body.projectId ?? "")) return new Response("Bad request", { status: 400 });
@@ -122,47 +123,16 @@ export const Route = createFileRoute("/api/generate")({
           `REQUEST: ${String(body.prompt ?? "").slice(0, 8000)}`,
         ].filter(Boolean).join("\n\n");
 
-        const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "auto" }> = [
-          { type: "input_text", text: userText },
-        ];
-        if (referenceImage) content.push({ type: "input_image", image_url: referenceImage, detail: "auto" });
-        for (const img of images.slice(0, 4)) content.push({ type: "input_image", image_url: img, detail: "auto" });
-
-        const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
+        const { streamQwen, asOllamaImage, QwenError } = await import("@/lib/qwen.server");
         try {
-          const stream = await streamResponse(
-            {
-              model: "openai/gpt-6-astra",
-              instructions,
-              input: [
-                ...(mode === "goal" ? [] : (body.history ?? []).slice(-8).map((m) => ({ role: m.role, content: String(m.content).slice(0, 4000) }))),
-                { role: "user" as const, content },
-              ],
-            },
-            { signal: request.signal },
-          );
-          const enc = new TextEncoder();
-          const out = new ReadableStream<Uint8Array>({
-            async start(controller) {
-              try {
-                for await (const ev of stream) {
-                  const e = ev as { type?: string; delta?: string };
-                  if (e.type === "response.output_text.delta" && e.delta) controller.enqueue(enc.encode(e.delta));
-                }
-              } catch (err) {
-                const msg = err instanceof GatewayError && err.httpStatus === 402
-                  ? "AI credits are exhausted for this workspace."
-                  : "The AI stopped unexpectedly. Please try again.";
-                controller.enqueue(enc.encode(`\n\n[[ERROR:${msg}]]`));
-              }
-              controller.close();
-            },
-          });
-          return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" } });
+          const attachedImages = [...(referenceImage ? [referenceImage] : []), ...images.slice(0, 4)].map(asOllamaImage);
+          return await streamQwen([
+            { role: "system", content: instructions },
+            ...(mode === "goal" ? [] : (body.history ?? []).slice(-8).filter(m => m.role === "user" || m.role === "assistant").map(m => ({ role: m.role, content: String(m.content).slice(0, 4000) }))),
+            { role: "user", content: userText, ...(attachedImages.length ? { images: attachedImages } : {}) },
+          ], request.signal);
         } catch (err) {
-          const status = err instanceof GatewayError ? err.httpStatus ?? 500 : 500;
-          const msg = status === 429 ? "Too many requests right now, please wait a moment." : status === 402 ? "AI credits are exhausted for this workspace." : "Could not reach the AI. Please try again.";
-          return new Response(msg, { status });
+          return new Response(err instanceof QwenError ? err.message : "Could not reach Qwen.", { status: err instanceof QwenError ? err.status : 503 });
         }
       },
     },

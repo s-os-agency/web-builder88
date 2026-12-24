@@ -16,7 +16,13 @@ export type LocalVersion = { id: string; project_id: string; html: string; promp
 type Tables = { projects: LocalProject; chat_messages: LocalMessage; project_versions: LocalVersion };
 type Result<T> = { data: T; error: { message: string } | null };
 
-const KEY = "build88.local.";
+const BASE_KEY = "build88.local.";
+let KEY = BASE_KEY;
+let accountId: string | null = null;
+export function setLocalUserScope(id: string | null) {
+  accountId = id;
+  KEY = id ? `${BASE_KEY}account.${id}.` : BASE_KEY;
+}
 const listeners = new Set<() => void>();
 
 function read<K extends keyof Tables>(t: K): Tables[K][] {
@@ -30,6 +36,7 @@ function write<K extends keyof Tables>(t: K, rows: Tables[K][]) {
 
 export function visitorId(): string {
   if (typeof window === "undefined") return "";
+  if (accountId) return accountId;
   let v = window.localStorage.getItem(KEY + "visitor");
   if (!v) { v = crypto.randomUUID(); window.localStorage.setItem(KEY + "visitor", v); }
   return v;
