@@ -1,4 +1,4 @@
-/** Server-only, owner-configured Ollama Qwen transport. Never falls back to a paid gateway. */
+/** Server-only transport for the canonical S-Omni runtime or explicitly configured Ollama Qwen. No silent provider fallback. */
 type Message = { role: "system" | "user" | "assistant"; content: string; images?: string[] };
 export class QwenError extends Error {
   constructor(message: string, public status = 503) { super(message); }
@@ -9,7 +9,55 @@ export function asOllamaImage(value: string): string {
   if (!match || match[1].length > 7_000_000) throw new QwenError("Unsupported or oversized image.", 400);
   return match[1];
 }
+/** Canonical S-Omni gateway contract, pinned to the deployed model revision.
+ * This worker is non-streaming and currently caps output at 512 tokens. */
+async function requestOmni(messages: Message[], signal: AbortSignal): Promise<Response> {
+  const base = process.env.S_OMNI_BASE_URL?.trim();
+  const token = process.env.S_OMNI_BEARER_TOKEN?.trim();
+  if (!base) throw new QwenError("The S-Omni gateway is not configured.");
+  let endpoint: URL;
+  try {
+    const url = new URL(base);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.username || url.password || url.search || url.hash ||
+        (url.protocol !== "https:" && !(local && url.protocol === "http:")) || (!local && !token)) throw new Error();
+    endpoint = new URL(url.pathname.replace(/\/+$/, "") + "/v1/generate", url.origin);
+  } catch { throw new QwenError("S-Omni requires an approved HTTPS gateway and scoped token."); }
+  const prompt = messages.map(m => `${m.role.toUpperCase()}:\n${m.content}`).join("\n\n");
+  if (prompt.length > 16000) throw new QwenError("The current S-Omni runtime supports prompts up to 16,000 characters.", 400);
+  const media = messages.flatMap(m => (m.images ?? []).map(data_base64 => {
+    const mime_type = data_base64.startsWith("iVBORw0KGgo") ? "image/png" : data_base64.startsWith("/9j/") ? "image/jpeg" : null;
+    if (!mime_type) throw new QwenError("S-Omni accepts PNG or JPEG images only.", 400);
+    return { mime_type, data_base64 };
+  }));
+  if (media.length > 4 || media.reduce((n, m) => n + m.data_base64.length, 0) > Math.floor(16 * 1024 * 1024 * 4 / 3)) {
+    throw new QwenError("S-Omni accepts at most four images and 16 MiB total.", 400);
+  }
+  if (inflight >= 1) throw new QwenError("S-Omni is busy. Please try again.", 429);
+  inflight++;
+  const cancel = new AbortController();
+  const stop = () => cancel.abort();
+  signal.addEventListener("abort", stop, { once: true });
+  if (signal.aborted) stop();
+  const timer = setTimeout(stop, 180_000);
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST", redirect: "error", signal: cancel.signal,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+      body: JSON.stringify({ prompt, media, audio_output: false, use_audio_in_video: false, max_tokens: 512 }),
+    });
+    if (!res.ok) throw new QwenError("S-Omni rejected the request.", res.status === 429 ? 429 : res.status === 400 ? 400 : 503);
+    const result = await res.json() as { id?: string; model?: string; revision?: string; text?: string };
+    if (!result.id || result.model !== "Qwen/Qwen2.5-Omni-7B" || result.revision !== "ae9e1690543ffd5c0221dc27f79834d0294cba00" || typeof result.text !== "string" || !result.text.trim()) {
+      throw new QwenError("The gateway response does not match the pinned Qwen model.");
+    }
+    return new Response(result.text, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  } catch (err) { if (err instanceof QwenError) throw err; throw new QwenError("Could not reach the approved S-Omni gateway."); }
+  finally { clearTimeout(timer); signal.removeEventListener("abort", stop); inflight--; }
+}
+
 export async function streamQwen(messages: Message[], signal: AbortSignal): Promise<Response> {
+  if (process.env.S_OMNI_BASE_URL?.trim()) return requestOmni(messages, signal);
   const base = process.env.OLLAMA_BASE_URL?.trim();
   const model = process.env.OLLAMA_MODEL?.trim();
   if (!base || !model || !/qwen/i.test(model)) throw new QwenError("Qwen is not configured on this deployment.");
