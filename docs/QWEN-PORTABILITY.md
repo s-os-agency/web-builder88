@@ -1,8 +1,11 @@
 # Builder88 — Qwen portability branch
 
-This branch changes the **generation route only** from Lovable AI Gateway to an owner-configured Ollama Qwen endpoint. It preserves the existing modes, prompt, skills, reference images, and text streaming. No fallback to Lovable.
+This branch changes the **generation route only** from Lovable AI Gateway to an owner-configured canonical S-Omni gateway (or explicitly configured Ollama Qwen endpoint). It preserves the existing modes, prompt, skills, reference images, and text streaming. No fallback to Lovable.
 
 ## Runtime configuration
+- Preferred canonical runtime: [s-omni-model](https://github.com/s-os-agency/s-omni-model/tree/13a3997722c93f9f0a25607406a28c95bb8be67c/s-agency/model-assets/runtime). Set `S_OMNI_BASE_URL` to the existing approved HTTPS gateway and `S_OMNI_BEARER_TOKEN` to its existing scoped token in the server secret store. The adapter verifies model `Qwen/Qwen2.5-Omni-7B` and its pinned revision; it does not fall back if the gateway rejects a request.
+- The current canonical worker has a 512-token output limit, 16,000-character input limit, PNG/JPEG only, and returns a single response. Chat can use this bounded contract; full HTML generation is not validated and may require a longer-output inference worker. GPU loading and end-to-end runtime are not yet verified. Do not expose the raw loopback worker.
+- Alternative explicitly configured Ollama route (only if no S-Omni gateway is configured):
 - `OLLAMA_BASE_URL`: existing private/reachable Ollama service base URL (not /api/chat).
 - `OLLAMA_MODEL`: exact installed Qwen model tag with required capabilities. For image workflows it must support vision.
 - `OLLAMA_API_KEY`: optional secret if the existing gateway requires a bearer token. Never put in client code or repo.
