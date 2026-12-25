@@ -5,7 +5,8 @@ import { Plus, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
-import { localDb as supabase, deleteLocalProject } from "@/lib/local-db";
+import { supabase as authClient } from "@/integrations/supabase/client";
+import { localDb as projectDb, deleteLocalProject } from "@/lib/local-db";
 import { nameFromPrompt } from "@/lib/html";
 import { PromptBox } from "@/components/b88/prompt-box";
 
@@ -31,11 +32,13 @@ function Projects() {
   const started = useRef(false);
   const { data: projects, isLoading, refetch } = useQuery({
     queryKey: ["projects"],
-    queryFn: async () => (await supabase.from("projects").select("id,name,description,html,published,visibility,slug,owner_id,updated_at").order("updated_at", { ascending: false })).data ?? [],
+    queryFn: async () => (await projectDb.from("projects").select("id,name,description,html,published,visibility,slug,owner_id,updated_at").order("updated_at", { ascending: false })).data ?? [],
   });
 
   async function create(p?: string) {
-    const { data, error } = await supabase.from("projects").insert({ name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null }).select("id").single();
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !user) { toast.error("Sign in to create an app"); return; }
+    const { data, error } = await projectDb.from("projects").insert({ owner_id: user.id, name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null }).select("id").single();
     if (error || !data) { toast.error("Could not create the app"); return; }
     navigate({ to: "/build/$id", params: { id: data.id }, search: p ? { prompt: p } : {} });
     return undefined;

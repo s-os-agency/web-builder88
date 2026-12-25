@@ -1,6 +1,6 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { supabaseForUser } from "../supabase";
+import { neonForUser } from "../neon";
 
 export default defineTool({
   name: "get_app",
@@ -9,7 +9,7 @@ export default defineTool({
   inputSchema: { app_id: z.string().uuid().describe("App id from list_apps.") },
   annotations: { readOnlyHint: true, openWorldHint: false },
   handler: async ({ app_id }, ctx) => {
-    const sb = supabaseForUser(ctx);
+    const sb = neonForUser(ctx);
     const { data: p, error } = await sb.from("projects").select("id, name, description, published, visibility, slug, created_at, updated_at").eq("id", app_id).maybeSingle();
     if (error) throw new ToolError("Couldn't load the app");
     if (!p) throw new ToolError("App not found or you don't have access");

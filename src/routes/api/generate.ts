@@ -21,8 +21,8 @@ type Body = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PATH_RE = /^[0-9a-f-]{36}\/assets\/[0-9a-f-]{36}-[A-Za-z0-9._-]+$/;
 
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
+function toBase64(buf: ArrayBuffer | Uint8Array): string {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/generate")({
         const { userFromRequest } = await import("@/lib/request-auth.server");
         const user = await userFromRequest(request);
         if (!user) return new Response("Sign in before generating.", { status: 401 });
-        const sb = user.sb;
+        const neon = user.neon;
 
         const body = (await request.json()) as Body;
         if (!UUID.test(body.projectId ?? "")) return new Response("Bad request", { status: 400 });
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/generate")({
           } else if (UUID.test(r)) ids.push(r);
         }
         if (ids.length) {
-          const { data: rows } = await sb.from("skills").select("id, title, instructions, visibility").in("id", ids);
+          const { data: rows } = await neon.from("skills").select("id, title, instructions, visibility").in("id", ids);
           for (const s of rows ?? []) skills.push({ title: s.title, instructions: s.instructions.slice(0, 4000) });
         }
 
@@ -83,9 +83,11 @@ export const Route = createFileRoute("/api/generate")({
 
         const download = async (path: string): Promise<string | null> => {
           if (!PATH_RE.test(path) || !path.startsWith(body.projectId)) return null;
-          const { data } = await sb.storage.from("build88-files").download(path);
-          if (!data || data.size > 5 * 1024 * 1024) return null;
-          return `data:${data.type || "image/png"};base64,${toBase64(await data.arrayBuffer())}`;
+          const { getFile } = await import("@/lib/neon-object-storage.server");
+          const data = await getFile(path);
+          if (!data || data.metadata.size > 5 * 1024 * 1024) return null;
+          const bytes = await data.body.transformToByteArray();
+          return `data:${data.metadata.content_type || "image/png"};base64,${toBase64(bytes)}`;
         };
 
         for (const a of atts) {

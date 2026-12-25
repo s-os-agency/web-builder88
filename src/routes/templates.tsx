@@ -53,7 +53,7 @@ function Templates() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { void navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
     setLocalUserScope(user.id);
-    const { data: p, error } = await localDb.from("projects").insert({ name, description, html }).select("id").single();
+    const { data: p, error } = await localDb.from("projects").insert({ owner_id: user.id, name, description, html }).select("id").single();
     if (error || !p) { toast.error("Could not copy the template"); return; }
     await localDb.from("project_versions").insert({ project_id: p.id, html, prompt: `Started from template: ${name}` });
     navigate({ to: "/build/$id", params: { id: p.id }, search: {} });
@@ -82,6 +82,7 @@ function Templates() {
       setBuying(t.id);
       try {
         const r = await startCheckout({ data: { templateId: t.id, origin: window.location.origin } });
+        if (!r.ok) throw new Error(r.error);
         window.location.assign(r.url);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Could not start checkout");

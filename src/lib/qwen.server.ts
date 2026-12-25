@@ -6,14 +6,15 @@ export class QwenError extends Error {
 let inflight = 0;
 export function asOllamaImage(value: string): string {
   const match = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(value);
-  if (!match || match[1].length > 7_000_000) throw new QwenError("Unsupported or oversized image.", 400);
-  return match[1];
+  const image = match?.[1];
+  if (!image || image.length > 7_000_000) throw new QwenError("Unsupported or oversized image.", 400);
+  return image;
 }
 /** Canonical S-Omni gateway contract, pinned to the deployed model revision.
  * This worker is non-streaming and currently caps output at 512 tokens. */
 async function requestOmni(messages: Message[], signal: AbortSignal): Promise<Response> {
-  const base = process.env.S_OMNI_BASE_URL?.trim();
-  const token = process.env.S_OMNI_BEARER_TOKEN?.trim();
+  const base = process.env["S_OMNI_BASE_URL"]?.trim();
+  const token = process.env["S_OMNI_BEARER_TOKEN"]?.trim();
   if (!base) throw new QwenError("The S-Omni gateway is not configured.");
   let endpoint: URL;
   try {
@@ -57,9 +58,9 @@ async function requestOmni(messages: Message[], signal: AbortSignal): Promise<Re
 }
 
 export async function streamQwen(messages: Message[], signal: AbortSignal): Promise<Response> {
-  if (process.env.S_OMNI_BASE_URL?.trim()) return requestOmni(messages, signal);
-  const base = process.env.OLLAMA_BASE_URL?.trim();
-  const model = process.env.OLLAMA_MODEL?.trim();
+  if (process.env["S_OMNI_BASE_URL"]?.trim()) return requestOmni(messages, signal);
+  const base = process.env["OLLAMA_BASE_URL"]?.trim();
+  const model = process.env["OLLAMA_MODEL"]?.trim();
   if (!base || !model || !/qwen/i.test(model)) throw new QwenError("Qwen is not configured on this deployment.");
   let url: URL;
   try {
@@ -78,8 +79,8 @@ export async function streamQwen(messages: Message[], signal: AbortSignal): Prom
   const release = () => { if (released) return; released = true; clearTimeout(timer); signal.removeEventListener("abort", stop); inflight--; };
   try {
     const headers: Record<string,string> = { "Content-Type": "application/json", Accept: "application/x-ndjson" };
-    const key = process.env.OLLAMA_API_KEY;
-    if (key) headers.Authorization = "Bearer " + key;
+    const key = process.env["OLLAMA_API_KEY"];
+    if (key) headers["Authorization"] = "Bearer " + key;
     const res = await fetch(url, { method: "POST", headers, signal: cancel.signal, body: JSON.stringify({ model, messages, stream: true, options: { num_predict: 8192 } }) });
     if (!res.ok || !res.body) { await res.body?.cancel().catch(() => {}); throw new QwenError("Qwen runtime rejected the request.", res.status === 429 ? 429 : 503); }
     const reader = res.body.getReader(), decoder = new TextDecoder(), encoder = new TextEncoder();

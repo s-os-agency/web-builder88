@@ -211,13 +211,9 @@ function Access({ project, onChange, isOwner }: { project: P; onChange: () => vo
   const [deleting, setDeleting] = useState(false);
   async function remove() {
     setDeleting(true);
-    // Remove stored files first: they are only reachable while the app exists.
-    const bucket = supabase.storage.from("build88-files");
-    for (const folder of ["assets", "uploads"]) {
-      const { data } = await bucket.list(`${project.id}/${folder}`, { limit: 1000 });
-      const paths = (data ?? []).filter((f) => f.id).map((f) => `${project.id}/${folder}/${f.name}`);
-      if (paths.length) await bucket.remove(paths);
-    }
+    // Remove preview-branch objects first; production and source storage are untouched.
+    const { data: session } = await supabase.auth.getSession();
+    if (session.session) await fetch("/api/files", { method: "DELETE", headers: { authorization: `Bearer ${session.session.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ projectId: project.id }) });
     const { error } = await supabase.from("projects").delete().eq("id", project.id);
     setDeleting(false);
     if (error) { toast.error("Couldn't delete the app"); return; }

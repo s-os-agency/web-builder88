@@ -36,7 +36,7 @@ export function PromptBox({ autoFocus = false, glow = true }: { autoFocus?: bool
       const { data: { user } } = await authClient.auth.getUser();
       if (!user) throw new Error("Sign in to attach files or create a project.");
       setLocalUserScope(user.id);
-      const { data, error } = await localDb.from("projects").insert({ name: "Untitled app", description: null }).select("id").single();
+      const { data, error } = await localDb.from("projects").insert({ owner_id: user.id, name: "Untitled app", description: null }).select("id").single();
       if (error || !data) { projectId.current = null; throw new Error("Could not create the app"); }
       return data.id;
     })();
