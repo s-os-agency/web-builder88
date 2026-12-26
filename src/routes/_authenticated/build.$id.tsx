@@ -7,6 +7,7 @@ import {
   Download, Smartphone, Tablet, TriangleAlert, X,
 } from "lucide-react";
 import { localDb as supabase } from "@/lib/local-db";
+import { supabase as authClient } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -157,10 +158,12 @@ function Builder() {
     abortRef.current = ac;
     let full = "";
     try {
+      const { data: { session } } = await authClient.auth.getSession();
+      if (!session) throw new Error("Sign in before generating.");
       const res = await fetch("/api/generate", {
         method: "POST",
         signal: ac.signal,
-        headers: { "content-type": "application/json", },
+        headers: { "content-type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], ...body }),
       });
       if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong");

@@ -1,30 +1,33 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useRef } from "react";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { supabase } from "@/integrations/supabase/client";
 import { LogoMark } from "@/components/b88/logo";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
 import { attachBridge } from "@/lib/bridge";
+import { neonSql } from "@/lib/neon-db.server";
+
+type PublicAppRow = { name: string; description: string | null; html: string | null };
 
 const getApp = createServerFn({ method: "GET" })
   .inputValidator((d: { slug: string }) => d)
   .handler(async ({ data }) => {
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-    const sb = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: {
-        fetch: (input, init) => {
-          const h = new Headers(init?.headers);
-          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-          h.set("apikey", key);
-          return fetch(input, { ...init, headers: h });
-        },
-      },
-    });
-    const { data: rows } = await sb.rpc("get_public_app", { _slug: data.slug });
-    return rows?.[0] ?? null;
+    const rows = await neonSql()<PublicAppRow[]>`
+      SELECT name, description, html FROM public.projects
+      WHERE slug = ${data.slug} AND published = true AND visibility = 'public' AND html IS NOT NULL
+      LIMIT 1
+    `;
+    return rows[0] ?? null;
+  });
+
+const logAppView = createServerFn({ method: "POST" })
+  .inputValidator((d: { slug: string; visitor: string; referrer: string }) => d)
+  .handler(async ({ data }) => {
+    await neonSql()`
+      INSERT INTO public.page_views (project_id, visitor_id, referrer)
+      SELECT p.id, left(${data.visitor}, 64), left(${data.referrer}, 300)
+      FROM public.projects p
+      WHERE p.slug = ${data.slug} AND p.published = true AND p.visibility = 'public'
+    `;
   });
 
 export const Route = createFileRoute("/a/$slug")({
@@ -63,7 +66,7 @@ function PublicApp() {
   useEffect(() => {
     let v = localStorage.getItem("b88_vid");
     if (!v) { v = crypto.randomUUID(); localStorage.setItem("b88_vid", v); }
-    supabase.rpc("log_app_view", { _slug: slug, _visitor: v, _referrer: document.referrer || "" });
+    void logAppView({ data: { slug, visitor: v, referrer: document.referrer || "" } }).catch(() => undefined);
   }, [slug]);
   return (
     <div className="fixed inset-0">

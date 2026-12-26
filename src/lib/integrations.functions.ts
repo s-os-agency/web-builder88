@@ -93,9 +93,8 @@ export const saveIntegration = createServerFn({ method: "POST" })
     } catch (err) {
       throw friendly(err);
     }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();
-    const { error } = await supabaseAdmin.from("integrations").upsert(
+    const { error } = await context.supabase.from("integrations").upsert(
       { project_id: data.projectId, provider: data.connectorId, connected_by: context.userId, config: config as never, updated_at: now, connected_at: now },
       { onConflict: "project_id,provider" },
     );

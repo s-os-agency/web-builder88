@@ -1,0 +1,67 @@
+name: Builder88 Neon migration acceptance
+on:
+  push:
+    branches: ['cue/builder88-neon-runtime']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify migrated client targets Neon
+        run: |
+          grep -F '@neon/neon-js/supabase' src/integrations/supabase/client.ts
+          test ! -f src/integrations/supabase/client.server.ts
+          test ! -f src/lib/mcp/supabase.ts
+      - name: Run unit tests
+        run: bun run test
+      - name: Build application
+        run: bun run build
+      - name: Verify isolated Neon preview runtime and data access
+        run: bun run scripts/neon-preview-acceptance.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Portable Node server build with public production Neon endpoints
+        env:
+          NITRO_PRESET: node-server
+          VITE_NEON_AUTH_URL: https://ep-patient-grass-bd4mdlsh.neonauth.c-8.us-east-2.aws.neon.tech/builder88/auth
+          VITE_NEON_DATA_API_URL: https://ep-patient-grass-bd4mdlsh.apirest.c-8.us-east-2.aws.neon.tech/builder88/rest/v1
+        run: |
+          rm -rf .output
+          bun run build
+          test -f .output/server/index.mjs
+          test ! -f .output/server/wrangler.json
+          node -e "const n=require('./.output/nitro.json'); console.log('Nitro preset:',n.preset); if(!String(n.preset).includes('node')) process.exit(1)"
+      - name: Start and verify standalone server in the isolated runner
+        env:
+          HOST: 127.0.0.1
+          PORT: '4188'
+          NEON_AUTH_URL: https://ep-patient-grass-bd4mdlsh.neonauth.c-8.us-east-2.aws.neon.tech/builder88/auth
+          NEON_DATA_API_URL: https://ep-patient-grass-bd4mdlsh.apirest.c-8.us-east-2.aws.neon.tech/builder88/rest/v1
+        run: |
+          node .output/server/index.mjs >/tmp/builder88-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for i in $(seq 1 30); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:4188/ -o /tmp/builder88-home.html; then ready=true; break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then tail -40 /tmp/builder88-server.log; exit 1; fi
+          grep -Eiq 'builder88|build88' /tmp/builder88-home.html
+          echo "Standalone Builder88 Node runtime returned valid HTML"
+          if find .output -name '.env*' -print -quit | grep -q .; then echo 'Unexpected environment file in output'; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builder88-standalone-node-output
+          path: .output/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
