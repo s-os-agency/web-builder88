@@ -1,0 +1,25 @@
+name: Builder88 Neon migration acceptance
+on:
+  push:
+    branches: ['cue/builder88-neon-runtime']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify migrated client targets Neon
+        run: |
+          grep -F '@neon/neon-js/supabase' src/integrations/supabase/client.ts
+          test ! -f src/integrations/supabase/client.server.ts
+          test ! -f src/lib/mcp/supabase.ts
+      - name: Run unit tests
+        run: bun run test
+      - name: Build application
+        run: bun run build
