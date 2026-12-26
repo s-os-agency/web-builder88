@@ -47,7 +47,13 @@ export function useConnect(onDone?: () => void) {
     // Open during the click so the browser doesn't block it.
     const popup = window.open("", "b88-oauth", "width=600,height=720");
     if (!popup) { toast.error("Your browser blocked the sign-in window. Allow pop-ups and try again."); return false; }
-    try { popup.document.title = `Connect ${name}`; popup.document.body.innerHTML = `<p style="font-family:system-ui;padding:24px">Opening ${name}…</p>`; } catch { /* cross-origin later */ }
+    try {
+      popup.document.title = `Connect ${name}`;
+      const status = popup.document.createElement("p");
+      status.style.cssText = "font-family:system-ui;padding:24px";
+      status.textContent = `Opening ${name}…`;
+      popup.document.body.replaceChildren(status);
+    } catch { /* cross-origin later */ }
     setConnecting(connectorId);
     try {
       const { authorizationUrl } = await start({ data: { connectorId } });
