@@ -276,7 +276,7 @@ function PublishTemplate({ project }: { project: P }) {
   const [cat, setCat] = useState("Productivity");
   const [publishing, setPublishing] = useState(false);
   return (
-    <Card title="Share as a template" desc="Share your app as a free template the community can remix.">
+    <Card title="Share as a template" desc="Share your app as a free template others can remix.">
       {!project.html ? <p className="text-sm text-muted-foreground">Build your app first.</p> : (
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={async (e) => {
           e.preventDefault();

@@ -12,5 +12,5 @@ export const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Upload, title: "Uploads that just work", text: "Attach screenshots and files in the chat, and let your app's users upload images and documents to secure cloud storage." },
   { icon: Workflow, title: "Background automations", text: "Run actions when your app sends an event, when new data arrives, or every hour, day or week." },
   { icon: BarChart3, title: "Analytics with AI insights", text: "See views and visitors, then get AI suggestions on how to grow and improve your app." },
-  { icon: LayoutTemplate, title: "Community templates", text: "Start from free community apps, remix them, and share your own templates." },
+  { icon: LayoutTemplate, title: "Templates", text: "Start from ready-to-use apps and animated Motion Sites designs, and customize them for your project." },
 ];

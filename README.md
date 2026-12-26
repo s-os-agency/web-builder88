@@ -20,7 +20,7 @@ Automations & workflows that run in the background: Schedule tasks or trigger ac
 
 Understand how your app is used: Track what matters with built-in analytics and get AI-powered suggestions and insights into user activity, so you can understand your audience and improve your app.
 
-Browse ready-to-use templates built by the community and jumpstart your next app. Customize them, make them your own, and even publish or sell your own templates for others to use.
+Browse ready-to-use developer templates and animated Motion Sites designs, then customize them for your app. Publish free templates for others to remix.
 
 If you can describe it, you can build it
 

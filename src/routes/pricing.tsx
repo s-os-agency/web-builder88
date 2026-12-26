@@ -17,7 +17,7 @@ export const Route = createFileRoute("/pricing")({
   component: Pricing,
 });
 
-const INCLUDED = ["Build & Discuss chat", "App styling and version history", "Publishing to shareable links", "Free community template remixes", "Team access controls", "App analytics"];
+const INCLUDED = ["Build & Discuss chat", "App styling and version history", "Publishing to shareable links", "Free template remixes", "Team access controls", "App analytics"];
 
 function Pricing() {
   return (

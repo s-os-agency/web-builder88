@@ -5,9 +5,8 @@ import { SiteHeader, SiteFooter } from "@/components/b88/site-header";
 import { PromptBox } from "@/components/b88/prompt-box";
 import { Button } from "@/components/ui/button";
 import { FEATURES } from "@/lib/features";
-import { supabase } from "@/integrations/supabase/client";
+import { BUILTIN_TEMPLATES, loadTemplateCatalog } from "@/lib/template-catalog";
 import { TemplateCard } from "@/components/b88/template-card";
-import { isTemplateAvailable } from "@/lib/publishing";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,14 +29,17 @@ const STEPS = [
 ];
 
 function Home() {
-  const { data: templates } = useQuery({
-    queryKey: ["templates", "home"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("templates").select("id,name,description,category,price_label,uses,author_name,html").eq("price_label", "Free").order("uses", { ascending: false }).limit(3);
-      if (error) throw error;
-      return (data ?? []).filter((t) => isTemplateAvailable(t.price_label, null));
-    },
+  const { data: templates = BUILTIN_TEMPLATES } = useQuery({
+    queryKey: ["templates", "catalog"],
+    queryFn: loadTemplateCatalog,
+    placeholderData: BUILTIN_TEMPLATES,
+    staleTime: 60_000,
+    retry: false,
   });
+  const featured = [
+    ...templates.filter(t => t.price_label.toLowerCase() === "free" && t.category !== "Motion Sites").slice(0, 2),
+    ...templates.filter(t => t.category === "Motion Sites").slice(0, 1),
+  ];
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -95,13 +97,13 @@ function Home() {
       <section className="mx-auto max-w-7xl px-5 py-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-primary">Community templates</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-primary">Templates</p>
             <h2 className="mt-3 text-4xl font-bold">Start from something great</h2>
           </div>
           <Button variant="glass" asChild><Link to="/templates">Browse all <ArrowRight /></Link></Button>
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {(templates ?? []).map((t) => <TemplateCard key={t.id} t={t} />)}
+          {featured.map((t) => <TemplateCard key={t.id} t={t} />)}
         </div>
       </section>
 
