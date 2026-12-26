@@ -23,3 +23,5 @@ jobs:
         run: bun run test
       - name: Build application
         run: bun run build
+      - name: Verify isolated Neon preview runtime and data access
+        run: bun run scripts/neon-preview-acceptance.mjs
