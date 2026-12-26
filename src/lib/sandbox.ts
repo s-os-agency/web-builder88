@@ -19,10 +19,14 @@ window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;rep("
 var ce=console.error;console.error=function(){try{rep(Array.prototype.map.call(arguments,function(a){return a&&a.message?a.message:typeof a==="object"?JSON.stringify(a):String(a)}).join(" "))}catch(e){}return ce.apply(console,arguments)};
 })();`;
 
+function scriptString(value: string): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
 export function sandboxHtml(html: string, ns: string): string {
   let initial = "{}";
   if (typeof window !== "undefined") initial = window.localStorage.getItem(`b88_app_${ns}`) ?? "{}";
-  const storage = `(function(){var d=${JSON.stringify(initial)};try{d=JSON.parse(d)}catch(e){d={}}function s(){parent.postMessage({b88store:${JSON.stringify(ns)},data:JSON.stringify(d)},"*")}var st={getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);s()},removeItem:function(k){delete d[k];s()},clear:function(){d={};s()},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}};var p=new Proxy(st,{get:function(t,k){if(k in t)return t[k];return t.getItem(k)},set:function(t,k,v){t.setItem(k,v);return true}});try{Object.defineProperty(window,"localStorage",{value:p,configurable:true})}catch(e){}try{Object.defineProperty(window,"sessionStorage",{value:p,configurable:true})}catch(e){}})();`;
+  const storage = `(function(){var d=${scriptString(initial)};try{d=JSON.parse(d)}catch(e){d={}}function s(){parent.postMessage({b88store:${scriptString(ns)},data:JSON.stringify(d)},"*")}var st={getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);s()},removeItem:function(k){delete d[k];s()},clear:function(){d={};s()},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}};var p=new Proxy(st,{get:function(t,k){if(k in t)return t[k];return t.getItem(k)},set:function(t,k,v){t.setItem(k,v);return true}});try{Object.defineProperty(window,"localStorage",{value:p,configurable:true})}catch(e){}try{Object.defineProperty(window,"sessionStorage",{value:p,configurable:true})}catch(e){}})();`;
   const shim = `<script>${storage}${RUNTIME}</script>`;
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + shim);
   return shim + html;
@@ -32,6 +36,10 @@ export function listenSandboxStorage(): () => void {
   const fn = (e: MessageEvent) => {
     const m = e.data as { b88store?: string; data?: string };
     if (m && typeof m.b88store === "string" && typeof m.data === "string" && m.data.length < 2_000_000) {
+      const sender = Array.from(document.querySelectorAll("iframe")).find(
+        (frame) => frame.contentWindow !== null && frame.contentWindow === e.source,
+      );
+      if (!sender || !sender.srcdoc.includes(`b88store:${scriptString(m.b88store)},data:`)) return;
       window.localStorage.setItem(`b88_app_${m.b88store}`, m.data);
     }
   };
