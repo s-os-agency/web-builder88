@@ -5,6 +5,7 @@ import { getNeonEndpoints } from "@/lib/neon-config";
 export type UserContext = {
   userId: string;
   email: string | null;
+  emailVerified: boolean;
   neon: ReturnType<typeof createClient<Database>>;
 };
 
@@ -22,9 +23,15 @@ export async function userFromRequest(request: Request): Promise<UserContext | n
       options: { global: { fetch: globalThis.fetch, headers: { Authorization: authHeader } } },
     },
   });
-  const { data, error } = await neonClient.auth.getUser(token);
-  if (error || !data.user) return null;
-  return { userId: data.user.id, email: data.user.email ?? null, neon: neonClient };
+  const { data, error } = await neonClient.auth.getClaims(token);
+  const claims = data?.claims;
+  if (error || typeof claims?.sub !== "string") return null;
+  return {
+    userId: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : null,
+    emailVerified: claims.emailVerified === true,
+    neon: neonClient,
+  };
 }
 
 export function json(data: unknown, status = 200, extra: Record<string, string> = {}): Response {

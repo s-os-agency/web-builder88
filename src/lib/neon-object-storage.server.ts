@@ -2,7 +2,10 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } fro
 import { storagePath } from "@/lib/files";
 import { neonSql } from "@/lib/neon-db.server";
 import { getNeonObjectStorageConfig } from "@/lib/neon-storage-config.server";
-import { removeObjectsBeforeMetadata } from "@/lib/file-cleanup.server";
+import {
+  cleanupUploadedObjectAfterMetadataFailure,
+  removeObjectsBeforeMetadata,
+} from "@/lib/file-cleanup.server";
 
 let client: S3Client | undefined;
 function storage() {
@@ -31,8 +34,10 @@ export async function putFile(projectId: string, folder: "assets" | "uploads", n
       VALUES (${projectId}, ${path}, ${folder}, ${name.slice(0, 120)}, ${contentType}, ${bytes.byteLength})
     `;
   } catch (error) {
-    await storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: path })).catch(() => undefined);
-    throw error;
+    await cleanupUploadedObjectAfterMetadataFailure(
+      () => storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: path })),
+      error,
+    );
   }
   return path;
 }

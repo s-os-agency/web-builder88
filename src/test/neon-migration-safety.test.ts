@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { removeObjectsBeforeMetadata } from "@/lib/file-cleanup.server";
+import {
+  cleanupUploadedObjectAfterMetadataFailure,
+  removeObjectsBeforeMetadata,
+} from "@/lib/file-cleanup.server";
 import { getNeonObjectStorageConfig } from "@/lib/neon-storage-config.server";
 import {
   assertNeonBaselineReady,
@@ -141,5 +144,27 @@ describe("project file cleanup ordering", () => {
     const removeMetadata = vi.fn(async () => undefined);
     await removeObjectsBeforeMetadata([], async () => undefined, removeMetadata);
     expect(removeMetadata).not.toHaveBeenCalled();
+  });
+
+  it("preserves the metadata failure after successful uploaded-object cleanup", async () => {
+    const metadataError = new Error("metadata insert failed");
+    const removeObject = vi.fn(async () => undefined);
+    const thrown = await cleanupUploadedObjectAfterMetadataFailure(
+      removeObject,
+      metadataError,
+    ).catch((error: unknown) => error);
+    expect(thrown).toBe(metadataError);
+    expect(removeObject).toHaveBeenCalledOnce();
+  });
+
+  it("surfaces both failures when uploaded-object cleanup also fails", async () => {
+    const metadataError = new Error("metadata insert failed");
+    const cleanupError = new Error("object store unavailable");
+    const thrown = await cleanupUploadedObjectAfterMetadataFailure(async () => {
+      throw cleanupError;
+    }, metadataError).catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(AggregateError);
+    expect((thrown as AggregateError).message).toMatch(/metadata insertion failed/);
+    expect((thrown as AggregateError).errors).toEqual([metadataError, cleanupError]);
   });
 });

@@ -1,4 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  canEditProjectWithVerifiedEmail,
+  canViewProjectWithVerifiedEmail,
+} from "@/lib/integration-config-access";
 import { canBulkDeleteProjectFiles } from "@/lib/project-file-access";
 
 export const Route = createFileRoute("/api/files")({
@@ -13,6 +17,12 @@ export const Route = createFileRoute("/api/files")({
         if (!/^[0-9a-f-]{36}$/i.test(projectId)) return json({ error: "Invalid project." }, 400);
         const { data } = await user.neon.rpc("can_view_project", { _pid: projectId });
         if (!data) return json({ error: "Forbidden." }, 403);
+        const { data: role, error: roleError } = await user.neon.rpc("project_role", {
+          _pid: projectId,
+        });
+        if (roleError || !canViewProjectWithVerifiedEmail(role, user.emailVerified)) {
+          return json({ error: "Forbidden." }, 403);
+        }
 
         const { listFiles } = await import("@/lib/neon-object-storage.server");
         return json(await listFiles(projectId));
@@ -30,8 +40,14 @@ export const Route = createFileRoute("/api/files")({
           return json({ error: "Invalid upload." }, 400);
         }
         if (file.size < 1 || file.size > 20 * 1024 * 1024) return json({ error: "Files can be up to 20 MB." }, 413);
-        const { data } = await user.neon.rpc("can_edit_project", { _pid: projectId });
-        if (!data) return json({ error: "Forbidden." }, 403);
+        const { data: role, error: roleError } = await user.neon.rpc("project_role", {
+          _pid: projectId,
+        });
+        if (roleError || !canEditProjectWithVerifiedEmail(role, user.emailVerified)) {
+          return json({ error: "Forbidden." }, 403);
+        }
+        const { data, error } = await user.neon.rpc("can_edit_project", { _pid: projectId });
+        if (error || !data) return json({ error: "Forbidden." }, 403);
 
         const { putFile } = await import("@/lib/neon-object-storage.server");
         const path = await putFile(projectId, folder as "assets" | "uploads", file.name, file.type, new Uint8Array(await file.arrayBuffer()));
@@ -53,8 +69,14 @@ export const Route = createFileRoute("/api/files")({
           await storage.removeProjectFiles(projectId);
           return json({ deleted: true });
         }
-        const { data } = await user.neon.rpc("can_edit_project", { _pid: projectId });
-        if (!data) return json({ error: "Forbidden." }, 403);
+        const { data: role, error: roleError } = await user.neon.rpc("project_role", {
+          _pid: projectId,
+        });
+        if (roleError || !canEditProjectWithVerifiedEmail(role, user.emailVerified)) {
+          return json({ error: "Forbidden." }, 403);
+        }
+        const { data, error } = await user.neon.rpc("can_edit_project", { _pid: projectId });
+        if (error || !data) return json({ error: "Forbidden." }, 403);
         const storage = await import("@/lib/neon-object-storage.server");
         return json({ deleted: await storage.removeFile(path, projectId) });
       },
