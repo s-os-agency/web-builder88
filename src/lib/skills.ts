@@ -155,7 +155,7 @@ export const BUILTIN_SKILLS: SkillDef[] = [
     key: "immersive-portal",
     title: "Immersive world portal",
     description: "Scroll-driven world experiences with depth, a diegetic HUD and strict speed and accessibility rules.",
-    instructions: `Build a browser-delivered, scroll-narrative PORTAL that makes the visitor feel physically inside a world — not a brochure with a hero and sections. Before the code, write the 7 deliverables as a short HTML comment at the top of the document: 1 World thesis (one sentence), 2 Scroll screenplay (acts mapped to progress 0.00→1.00 with camera move, pacing and the one line of copy), 3 Diegetic UI kit, 4 Rendering plan, 5 Performance budget, 6 Accessibility fallback, 7 Ship-gate checklist.
+    instructions: `Build a browser-delivered, scroll-narrative PORTAL that makes the visitor feel physically inside a world — not a brochure with a hero and sections. Before the code, write the 7 deliverables as a short HTML comment at the top of the document: 1 World thesis (one sentence), 2 Scroll screenplay (acts mapped to progress 0.00→1.00 with camera move, pacing and the one line of copy), 3 Diegetic UI kit, 4 Rendering plan, 5 Performance budget, 6 Accessibility fallback, 7 Delivery checklist.
 
 IMMERSION STACK — all five layers; every element belongs to the fiction:
 1. Threshold: the first 3 seconds say "you are leaving the web": fade from black into a moving field with a brief system-boot / calibration loader that never blocks more than ~1.5 s.
