@@ -3,13 +3,14 @@ import { storagePath } from "@/lib/files";
 import { neonSql } from "@/lib/neon-db.server";
 
 const bucket = "build88-files";
-const endpoint = process.env["AWS_ENDPOINT_URL_S3"] || "https://br-dry-math-bdviqn7h.storage.c-8.us-east-2.aws.neon.tech";
+const endpoint = process.env["AWS_ENDPOINT_URL_S3"]?.trim();
 const region = process.env["AWS_REGION"] || "us-east-2";
 let client: S3Client | undefined;
 function s3() {
   const accessKeyId = process.env["AWS_ACCESS_KEY_ID"];
   const secretAccessKey = process.env["AWS_SECRET_ACCESS_KEY"];
   if (!accessKeyId || !secretAccessKey) throw new Error("Neon Object Storage credentials are not configured.");
+  if (!endpoint) throw new Error("Neon Object Storage endpoint is not configured.");
   return client ??= new S3Client({ region, endpoint, forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } });
 }
 
