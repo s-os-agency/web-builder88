@@ -135,42 +135,53 @@ export function validateQwenRuntimeResponse(value: unknown): QwenOmniResponse {
   if (Object.keys(value).some((key) => !allowed.has(key))) {
     throw new QwenRuntimeError("Qwen runtime response contained unsupported fields.");
   }
+  const text = value["text"];
+  const model = value["model"];
+  const revision = value["revision"];
+  const id = value["id"];
+  const elapsedSeconds = value["elapsed_seconds"];
   if (
-    typeof value.text !== "string" ||
-    value.model !== QWEN_OMNI_MODEL ||
-    value.revision !== QWEN_OMNI_REVISION ||
-    typeof value.id !== "string" ||
-    value.id.length === 0 ||
-    (value.elapsed_seconds !== undefined && (typeof value.elapsed_seconds !== "number" || !Number.isFinite(value.elapsed_seconds) || value.elapsed_seconds < 0))
+    typeof text !== "string" ||
+    model !== QWEN_OMNI_MODEL ||
+    revision !== QWEN_OMNI_REVISION ||
+    typeof id !== "string" ||
+    id.length === 0 ||
+    (elapsedSeconds !== undefined && (typeof elapsedSeconds !== "number" || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0))
   ) {
     throw new QwenRuntimeError("Qwen runtime response did not match the pinned model contract.");
   }
   let audio: QwenOmniAudio | undefined;
-  if (value.audio !== undefined) {
+  const audioValue = value["audio"];
+  if (audioValue !== undefined) {
+    if (!isRecord(audioValue)) {
+      throw new QwenRuntimeError("Qwen runtime response contained invalid audio metadata.");
+    }
+    const mimeType = audioValue["mime_type"];
+    const sampleRate = audioValue["sample_rate"];
+    const dataBase64 = audioValue["data_base64"];
     if (
-      !isRecord(value.audio) ||
-      Object.keys(value.audio).some((key) => !["mime_type", "sample_rate", "data_base64"].includes(key)) ||
-      value.audio.mime_type !== "audio/wav" ||
-      value.audio.sample_rate !== 24000 ||
-      typeof value.audio.data_base64 !== "string" ||
-      value.audio.data_base64.length === 0 ||
-      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.audio.data_base64)
+      Object.keys(audioValue).some((key) => !["mime_type", "sample_rate", "data_base64"].includes(key)) ||
+      mimeType !== "audio/wav" ||
+      sampleRate !== 24000 ||
+      typeof dataBase64 !== "string" ||
+      dataBase64.length === 0 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(dataBase64)
     ) {
       throw new QwenRuntimeError("Qwen runtime response contained invalid audio metadata.");
     }
     audio = {
       mime_type: "audio/wav",
       sample_rate: 24000,
-      data_base64: value.audio.data_base64,
+      data_base64: dataBase64,
     };
   }
   return {
-    text: value.text,
+    text,
     ...(audio ? { audio } : {}),
     model: QWEN_OMNI_MODEL,
     revision: QWEN_OMNI_REVISION,
-    id: value.id,
-    ...(value.elapsed_seconds !== undefined ? { elapsed_seconds: value.elapsed_seconds as number } : {}),
+    id,
+    ...(elapsedSeconds !== undefined ? { elapsed_seconds: elapsedSeconds } : {}),
   };
 }
 
