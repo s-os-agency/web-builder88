@@ -72,7 +72,7 @@ export const saveIntegration = createServerFn({ method: "POST" })
     const { data: projectRole, error: roleError } = await context.supabase.rpc("project_role", {
       _pid: data.projectId,
     });
-    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims.emailVerified)) {
+    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims["emailVerified"])) {
       throw new Error("Only project owners and verified editors can set up integrations.");
     }
     const { data: canEdit, error: canEditError } = await context.supabase.rpc("can_edit_project", {
@@ -90,7 +90,7 @@ export const saveIntegration = createServerFn({ method: "POST" })
     if (
       !canConfigureIntegration(
         projectRole,
-        context.claims.emailVerified,
+        context.claims["emailVerified"],
         context.userId,
         existingIntegration?.connected_by ?? null,
       )
@@ -178,7 +178,7 @@ export const testIntegration = createServerFn({ method: "POST" })
     const { data: projectRole, error: roleError } = await context.supabase.rpc("project_role", {
       _pid: data.projectId,
     });
-    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims.emailVerified)) {
+    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims["emailVerified"])) {
       throw new Error("Only project owners and verified editors can test integrations.");
     }
     const { data: canEdit, error: canEditError } = await context.supabase.rpc("can_edit_project", {
@@ -197,7 +197,7 @@ export const testIntegration = createServerFn({ method: "POST" })
       !integration ||
       !canTestIntegration(
         projectRole,
-        context.claims.emailVerified,
+        context.claims["emailVerified"],
         context.userId,
         integration.connected_by,
       )
@@ -242,7 +242,7 @@ export const runAutomationNow = createServerFn({ method: "POST" })
     const { data: projectRole, error: roleError } = await context.supabase.rpc("project_role", {
       _pid: a.project_id,
     });
-    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims.emailVerified)) {
+    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims["emailVerified"])) {
       throw new Error("Only project owners and verified editors can run automations.");
     }
     const { data: canEdit, error: canEditError } = await context.supabase.rpc("can_edit_project", {

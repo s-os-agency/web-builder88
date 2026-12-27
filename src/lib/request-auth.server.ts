@@ -1,12 +1,14 @@
-import { createClient } from "@neon/neon-js/supabase";
+import { createClient as createDataApiClient } from "@neon/neon-js";
+import { createClient as createAuthClient } from "@neon/neon-js/supabase";
 import type { Database } from "@/integrations/supabase/types";
 import { getNeonEndpoints } from "@/lib/neon-config";
+import type { NeonPostgrestClient } from "@neon/neon-js";
 
 export type UserContext = {
   userId: string;
   email: string | null;
   emailVerified: boolean;
-  neon: ReturnType<typeof createClient<Database>>;
+  neon: NeonPostgrestClient<Database>;
 };
 
 export async function userFromRequest(request: Request): Promise<UserContext | null> {
@@ -16,21 +18,27 @@ export async function userFromRequest(request: Request): Promise<UserContext | n
   if (!token || token.split(".").length !== 3) return null;
 
   const { authUrl, dataApiUrl } = getNeonEndpoints();
-  const neonClient = createClient<Database>({
+  const authClient = createAuthClient<Database>({
     auth: { url: authUrl },
-    dataApi: {
-      url: dataApiUrl,
-      options: { global: { fetch: globalThis.fetch, headers: { Authorization: authHeader } } },
-    },
+    dataApi: { url: dataApiUrl, options: { global: { fetch: globalThis.fetch } } },
   });
-  const { data, error } = await neonClient.auth.getClaims(token);
+  const { data, error } = await authClient.auth.getClaims(token);
   const claims = data?.claims;
   if (error || typeof claims?.sub !== "string") return null;
+
+  const neon = createDataApiClient<Database>({
+    dataApi: {
+      url: dataApiUrl,
+      getToken: async () => token,
+      options: { global: { fetch: globalThis.fetch } },
+    },
+  });
+
   return {
     userId: claims.sub,
-    email: typeof claims.email === "string" ? claims.email : null,
-    emailVerified: claims.emailVerified === true,
-    neon: neonClient,
+    email: typeof claims["email"] === "string" ? claims["email"] : null,
+    emailVerified: claims["emailVerified"] === true,
+    neon,
   };
 }
 
