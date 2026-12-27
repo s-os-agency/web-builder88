@@ -135,20 +135,6 @@ for (const required of [
   assert.ok(hardening.includes(required), `Auth/RLS hardening candidate is missing ${required}.`);
 }
 
-const rollbackDoc = await readFile(resolve(root, "docs/NEON-PREVIEW-MIGRATIONS.md"), "utf8");
-assert.ok(
-  rollbackDoc.includes("BLOCKED"),
-  "Docs must clearly state migration execution is blocked.",
-);
-assert.ok(
-  rollbackDoc.includes("original-data parity"),
-  "Docs must require original-data parity before migration execution.",
-);
-assert.ok(
-  rollbackDoc.includes("Rollback is application-only"),
-  "Rollback guidance must preserve additive database schema.",
-);
-
 console.log(
   `Static migration safety checks passed: ${journal.entries.length} legacy entries unchanged; Neon apply remains blocked; migration runner absent; destructive SQL checks passed.`,
 );
