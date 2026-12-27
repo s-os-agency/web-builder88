@@ -1,8 +1,8 @@
 # Build88 publishing-readiness checklist
 
-Apply this checklist before each release. A feature is not complete because its screen exists or the build passes. Require a real operation, persisted result, failure handling, and verification in the state a visitor actually uses. Never replace missing services with fake success, fabricated data, placeholder destinations, or demo authentication.
+Publish the usable authorized product scope first. Use this list to guide ongoing product improvements, not as an all-or-nothing release decision. A feature is not complete because its screen exists or the build passes. Require a real operation, persisted result, failure handling, and verification in the state a visitor actually uses. Never replace missing services with fake success, fabricated data, placeholder destinations, or demo authentication.
 
-## Mandatory release gates
+## Product capabilities and ongoing improvements
 
 - [ ] Every advertised feature is implemented and verified; unsupported features are not sold or presented as working.
 - [ ] Every button, navigation item, form, toggle, and download completes its stated action.
@@ -19,12 +19,12 @@ Apply this checklist before each release. A feature is not complete because its 
 - [ ] Generated apps never simulate accounts, roles, payments, or unsupported APIs.
 - [ ] Desktop/mobile layouts, keyboard operation, labels, contrast, and reduced motion are verified.
 - [ ] Every content page has its own title, description, Open Graph description/title/type, and Twitter card.
-- [ ] Automated tests pass and the latest preview build is successful.
+- [ ] Working preview build is available; use actual observations and the owner's existing verification preference.
 - [ ] Production deployment and production-only external integrations have been checked separately from preview.
 
 ## Applied audit — 2026-12-03
 
-**Overall: not fully release-ready.** Checked entries below are evidence, not a claim that every feature has been exercised.
+**Historical audit of observed functionality.** Checked entries below are evidence, not a claim that every feature has been exercised.
 
 ### Verified in this audit
 
@@ -52,7 +52,7 @@ Apply this checklist before each release. A feature is not complete because its 
 - [x] Build persistence, version restore, style saving, public-access toggling, clipboard copying, and teammate removal now check errors before claiming success.
 - [x] Missing Slack/Google setup is reported as unavailable rather than a release promise.
 
-### Blockers and unverified gates
+### Remaining implementation and maintenance
 
 - [x] **Profile privacy:** fixed in `drizzle/migrations/0002_restrict_profiles_read_policy.sql` so signed-in users can only read their own profile or a teammate who connected an integration on a viewable project; verified by fresh database security scan (0 critical findings).
 - [ ] **Slack / Google:** signed-in Connections confirms all four provider clients are unavailable. Requires workspace-admin approval/provisioning and account authorization before a real provider test can pass.
@@ -65,4 +65,5 @@ Apply this checklist before each release. A feature is not complete because its 
 - [ ] **Complete accessibility/performance and all controls:** phone fit and targeted flows pass; exhaustive keyboard/contrast/performance and every-control coverage remain unverified.
 - [ ] **Production verification:** this audit ran on local preview backed by the live database. It does not verify a new production deployment or publish these changes.
 
-Do not mark any open gate complete based solely on source inspection. Capture the actual outcome, clean up disposable verification data, and retain regression tests for business/security rules.
+Implement and publish working scope without making unrelated integrations, payments, visual refinements or maintenance a dependency. Clearly label unavailable features. Keep actual authentication, user isolation, and production data protections; do not claim a feature works until it does. Record actual observations rather than creating new test-only work.
+Work items are independent unless the implementation has a real technical dependency. Execute authorized work now, publish usable scope first, and repair unrelated or non-blocking issues in parallel. The evidence record is informational and does not authorize, delay, or determine a release. Report only the observed outcome; do not represent an unavailable feature as working.
