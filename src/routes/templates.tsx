@@ -8,9 +8,9 @@ import { toast } from "sonner";
 import { SiteHeader, SiteFooter } from "@/components/b88/site-header";
 import { TemplateCard, type TemplateRow } from "@/components/b88/template-card";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { neonClient } from "@/integrations/supabase/client";
 import { BUILTIN_TEMPLATES, loadTemplateCatalog } from "@/lib/template-catalog";
-import { localDb, setLocalUserScope } from "@/lib/local-db";
+import { createMyProject } from "@/lib/neon-projects";
 import { formatPrice, isTemplateAvailable } from "@/lib/publishing";
 
 export const Route = createFileRoute("/templates")({
@@ -32,8 +32,8 @@ function Templates() {
   const [cat, setCat] = useState("All");
   const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
-    const { data } = supabase.auth.onAuthStateChange((_, session) => setUserId(session?.user.id ?? null));
+    void neonClient.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    const { data } = neonClient.auth.onAuthStateChange((_, session) => setUserId(session?.user.id ?? null));
     return () => data.subscription.unsubscribe();
   }, []);
   const navigate = useNavigate();
@@ -52,13 +52,18 @@ function Templates() {
   const claimed = useRef(false);
 
   async function copyIntoApps(name: string, description: string, html: string) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await neonClient.auth.getUser();
     if (!user) { void navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
-    setLocalUserScope(user.id);
-    const { data: p, error } = await localDb.from("projects").insert({ owner_id: user.id, name, description, html }).select("id").single();
-    if (error || !p) { toast.error("Could not copy the template"); return; }
-    await localDb.from("project_versions").insert({ project_id: p.id, html, prompt: `Started from template: ${name}` });
-    navigate({ to: "/build/$id", params: { id: p.id }, search: {} });
+    let project: { id: string };
+    try {
+      project = await createMyProject({ name, description, html });
+    } catch {
+      toast.error("Could not save the template to your account.");
+      return;
+    }
+    const { error: versionError } = await neonClient.from("project_versions").insert({ project_id: project.id, html, prompt: `Started from template: ${name}` });
+    if (versionError) toast.error("The template was saved, but its first version could not be recorded.");
+    await navigate({ to: "/build/$id", params: { id: project.id }, search: {} });
   }
 
   useEffect(() => {

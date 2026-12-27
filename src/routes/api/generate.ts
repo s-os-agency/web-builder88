@@ -39,6 +39,8 @@ export const Route = createFileRoute("/api/generate")({
 
         const body = (await request.json()) as Body;
         if (!UUID.test(body.projectId ?? "")) return new Response("Bad request", { status: 400 });
+        const { data: canEdit, error: accessError } = await neon.rpc("can_edit_project", { _pid: body.projectId });
+        if (accessError || canEdit !== true) return new Response("You do not have permission to build this app.", { status: 403 });
         const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 20) : []);
         const project = { plugins: strings(body.plugins), skills: strings(body.projectSkills) };
         const plugins = project.plugins;

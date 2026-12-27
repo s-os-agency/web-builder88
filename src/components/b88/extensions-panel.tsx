@@ -4,8 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BookOpen, CircleCheck, Plus, TriangleAlert } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { localDb } from "@/lib/local-db";
+import { neonClient } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PluginIcon } from "@/components/b88/plugin-icon";
@@ -17,19 +16,24 @@ export type ExtTab = "plugins" | "skills";
 
 type ProjectLite = { id: string; plugins: string[]; skills: string[] };
 
-export function useSkillLibrary() {
+export function useSkillLibrary(userId: string | null) {
   return useQuery({
-    queryKey: ["skill-library"],
+    queryKey: ["skill-library", userId],
+    enabled: !!userId,
     queryFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      const { data } = await supabase.from("skills").select("id, name, title, description, owner_id, author_name, visibility, uses").order("uses", { ascending: false }).limit(200);
-      return { mine: (data ?? []).filter((s) => s.owner_id === u.user?.id), community: (data ?? []).filter((s) => s.owner_id !== u.user?.id && s.visibility === "public") };
+      if (!userId) throw new Error("Sign in to view your skills.");
+      const { data: auth, error: authError } = await neonClient.auth.getUser();
+      if (authError || auth.user?.id !== userId) throw new Error("Your account changed. Refresh to continue.");
+      const { data, error } = await neonClient.from("skills").select("id, name, title, description, owner_id, author_name, visibility, uses").order("uses", { ascending: false }).limit(200);
+      if (error) throw error;
+      return { mine: (data ?? []).filter((s) => s.owner_id === userId), community: (data ?? []).filter((s) => s.owner_id !== userId && s.visibility === "public") };
     },
   });
 }
 
-export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: {
+export function ExtensionsPanel({ project, userId, tab, onTab, onChange, onAddPlugin }: {
   project: ProjectLite;
+  userId: string | null;
   tab: ExtTab;
   onTab: (t: ExtTab) => void;
   onChange: () => void;
@@ -38,12 +42,12 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
   const [busy, setBusy] = useState<string | null>(null);
   const getIntegrations = useServerFn(getProjectIntegrations);
   const { data: integrations } = useQuery({ queryKey: ["project-integrations", project.id], queryFn: () => getIntegrations({ data: { projectId: project.id } }) });
-  const { data: lib } = useSkillLibrary();
+  const { data: lib } = useSkillLibrary(userId);
 
   async function togglePlugin(p: Plugin, on: boolean) {
     setBusy(p.key);
     const plugins = on ? [...new Set([...project.plugins, p.key])] : project.plugins.filter((k) => k !== p.key);
-    const { error } = await localDb.from("projects").update({ plugins }).eq("id", project.id);
+    const { error } = await neonClient.from("projects").update({ plugins }).eq("id", project.id);
     setBusy(null);
     if (error) { toast.error("Couldn't update plugins"); return; }
     onChange();
@@ -53,7 +57,7 @@ export function ExtensionsPanel({ project, tab, onTab, onChange, onAddPlugin }: 
   async function toggleSkill(ref: string, on: boolean, title: string) {
     setBusy(ref);
     const skills = on ? [...new Set([...project.skills, ref])] : project.skills.filter((k) => k !== ref);
-    const { error } = await localDb.from("projects").update({ skills }).eq("id", project.id);
+    const { error } = await neonClient.from("projects").update({ skills }).eq("id", project.id);
     setBusy(null);
     if (error) { toast.error("Couldn't update skills"); return; }
     onChange();

@@ -14,9 +14,12 @@ export type Builder88NeonClient = ReturnType<typeof createNeonClient>;
 let _client: Builder88NeonClient | undefined;
 
 /** Compatibility import path used by existing Builder88 UI modules. */
-export const supabase = new Proxy({} as Builder88NeonClient, {
+export const neonClient = new Proxy({} as Builder88NeonClient, {
   get(_, prop, receiver) {
     if (!_client) _client = createNeonClient();
     return Reflect.get(_client, prop, receiver);
   },
 });
+
+/** Legacy API-shape alias; the backing Auth and Data API are Neon. */
+export const supabase = neonClient;
