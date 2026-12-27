@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "check:migrations": "node scripts/check-neon-migrations.mjs",
     "test:watch": "vitest"
   },
   "overrides": {

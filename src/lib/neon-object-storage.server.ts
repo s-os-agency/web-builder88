@@ -1,34 +1,37 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { storagePath } from "@/lib/files";
 import { neonSql } from "@/lib/neon-db.server";
+import { getNeonObjectStorageConfig } from "@/lib/neon-storage-config.server";
+import { removeObjectsBeforeMetadata } from "@/lib/file-cleanup.server";
 
-const bucket = "build88-files";
-const endpoint = process.env["AWS_ENDPOINT_URL_S3"]?.trim();
-const region = process.env["AWS_REGION"] || "us-east-2";
 let client: S3Client | undefined;
-function s3() {
-  const accessKeyId = process.env["AWS_ACCESS_KEY_ID"];
-  const secretAccessKey = process.env["AWS_SECRET_ACCESS_KEY"];
-  if (!accessKeyId || !secretAccessKey) throw new Error("Neon Object Storage credentials are not configured.");
-  if (!endpoint) throw new Error("Neon Object Storage endpoint is not configured.");
-  return client ??= new S3Client({ region, endpoint, forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } });
+function storage() {
+  const config = getNeonObjectStorageConfig();
+  client ??= new S3Client({
+    region: config.region,
+    endpoint: config.endpoint,
+    forcePathStyle: true,
+    credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+  });
+  return { client, bucket: config.bucket };
 }
 
 export type StoredObject = { project_id: string; path: string; folder: "assets" | "uploads"; name: string; content_type: string; size: number; created_at: string };
 type PublicPermission = { allowed: boolean };
 
 export async function putFile(projectId: string, folder: "assets" | "uploads", name: string, type: string, bytes: Uint8Array) {
+  const { client: storageClient, bucket } = storage();
   const path = storagePath(projectId, folder, name);
   const candidate = type.split(";")[0]?.trim().toLowerCase() || "application/octet-stream";
   const contentType = /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(candidate) ? candidate : "application/octet-stream";
-  await s3().send(new PutObjectCommand({ Bucket: bucket, Key: path, Body: bytes, ContentType: contentType }));
+  await storageClient.send(new PutObjectCommand({ Bucket: bucket, Key: path, Body: bytes, ContentType: contentType }));
   try {
     await neonSql()`
       INSERT INTO public.project_files(project_id, path, folder, name, content_type, size)
       VALUES (${projectId}, ${path}, ${folder}, ${name.slice(0, 120)}, ${contentType}, ${bytes.byteLength})
     `;
   } catch (error) {
-    await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: path })).catch(() => undefined);
+    await storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: path })).catch(() => undefined);
     throw error;
   }
   return path;
@@ -49,7 +52,8 @@ export async function getFile(path: string) {
   `;
   const metadata = rows[0];
   if (!metadata) return null;
-  const result = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: path }));
+  const { client: storageClient, bucket } = storage();
+  const result = await storageClient.send(new GetObjectCommand({ Bucket: bucket, Key: path }));
   if (!result.Body) return null;
   return { metadata, body: result.Body };
 }
@@ -64,21 +68,32 @@ export async function isPublicFileAllowed(path: string) {
 }
 
 export async function removeFile(path: string, projectId: string) {
-  const storageClient = s3();
   const rows = await neonSql()<StoredObject[]>`
+    SELECT project_id, path, folder, name, content_type, size, created_at
+    FROM public.project_files WHERE path = ${path} AND project_id = ${projectId} LIMIT 1
+  `;
+  if (!rows[0]) return false;
+  const { client: storageClient, bucket } = storage();
+  await storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: path }));
+  const removed = await neonSql()<StoredObject[]>`
     DELETE FROM public.project_files WHERE path = ${path} AND project_id = ${projectId}
     RETURNING project_id, path, folder, name, content_type, size, created_at
   `;
-  if (!rows[0]) return false;
-  await storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: path }));
-  return true;
+  return removed.length > 0;
 }
 
 export async function removeProjectFiles(projectId: string) {
-  const storageClient = s3();
   const rows = await neonSql()<StoredObject[]>`
-    DELETE FROM public.project_files WHERE project_id = ${projectId}
-    RETURNING project_id, path, folder, name, content_type, size, created_at
+    SELECT project_id, path, folder, name, content_type, size, created_at
+    FROM public.project_files WHERE project_id = ${projectId}
   `;
-  await Promise.all(rows.map((row) => storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: row.path }))));
+  if (!rows.length) return;
+  const { client: storageClient, bucket } = storage();
+  await removeObjectsBeforeMetadata(
+    rows,
+    (row) => storageClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: row.path })),
+    async () => {
+      await neonSql()`DELETE FROM public.project_files WHERE project_id = ${projectId}`;
+    },
+  );
 }

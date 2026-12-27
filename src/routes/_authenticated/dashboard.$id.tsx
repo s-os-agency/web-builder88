@@ -211,14 +211,24 @@ function Access({ project, onChange, isOwner }: { project: P; onChange: () => vo
   const [deleting, setDeleting] = useState(false);
   async function remove() {
     setDeleting(true);
-    // Remove preview-branch objects first; production and source storage are untouched.
-    const { data: session } = await supabase.auth.getSession();
-    if (session.session) await fetch("/api/files", { method: "DELETE", headers: { authorization: `Bearer ${session.session.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ projectId: project.id }) });
-    const { error } = await supabase.from("projects").delete().eq("id", project.id);
-    setDeleting(false);
-    if (error) { toast.error("Couldn't delete the app"); return; }
-    toast.success(`“${project.name}” was deleted`);
-    navigate({ to: "/projects" });
+    try {
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) { toast.error("Sign in again before deleting this app."); return; }
+      const cleanup = await fetch("/api/files", {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${session.session.access_token}`, "content-type": "application/json" },
+        body: JSON.stringify({ projectId: project.id }),
+      });
+      if (!cleanup.ok) { toast.error("File cleanup failed; the app was not deleted."); return; }
+      const { error } = await supabase.from("projects").delete().eq("id", project.id);
+      if (error) { toast.error("Couldn't delete the app; its project record is still available."); return; }
+      toast.success(`“${project.name}” was deleted`);
+      navigate({ to: "/projects" });
+    } catch {
+      toast.error("File cleanup failed; the app was not deleted.");
+    } finally {
+      setDeleting(false);
+    }
   }
   async function set(v: boolean) {
     const slug = project.slug ?? slugify(project.name);

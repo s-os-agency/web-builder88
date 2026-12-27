@@ -11,7 +11,7 @@ CREATE POLICY "chat delete" ON public.chat_messages FOR DELETE TO authenticated
   USING (public.can_edit_project(project_id));
 
 -- Integrations become real: written only by server code that pins connected_by to the caller
-DELETE FROM public.integrations;
+-- Preserve existing integration rows; uniqueness failures must stop for review rather than wipe data.
 ALTER TABLE public.integrations ADD COLUMN IF NOT EXISTS config jsonb NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE public.integrations ADD COLUMN IF NOT EXISTS connected_by uuid;
 ALTER TABLE public.integrations ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();

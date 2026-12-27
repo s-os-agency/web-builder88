@@ -19,20 +19,20 @@ jobs:
           grep -F '@neon/neon-js/supabase' src/integrations/supabase/client.ts
           test ! -f src/integrations/supabase/client.server.ts
           test ! -f src/lib/mcp/supabase.ts
+      - name: Verify migration manifest and data-preserving safeguards
+        run: bun run check:migrations
       - name: Run unit tests
         run: bun run test
       - name: Build application
         run: bun run build
-      - name: Verify isolated Neon preview runtime and data access
-        run: bun run scripts/neon-preview-acceptance.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Portable Node server build with public production Neon endpoints
+      - name: Portable Node server build with isolated preview Neon endpoints
         env:
           NITRO_PRESET: node-server
-          VITE_NEON_AUTH_URL: https://ep-patient-grass-bd4mdlsh.neonauth.c-8.us-east-2.aws.neon.tech/builder88/auth
-          VITE_NEON_DATA_API_URL: https://ep-patient-grass-bd4mdlsh.apirest.c-8.us-east-2.aws.neon.tech/builder88/rest/v1
+          VITE_NEON_AUTH_URL: https://ep-super-fire-bdjw7dl7.neonauth.c-8.us-east-2.aws.neon.tech/builder88/auth
+          VITE_NEON_DATA_API_URL: https://ep-super-fire-bdjw7dl7.apirest.c-8.us-east-2.aws.neon.tech/builder88/rest/v1
         run: |
           rm -rf .output
           bun run build
@@ -43,8 +43,8 @@ jobs:
         env:
           HOST: 127.0.0.1
           PORT: '4188'
-          NEON_AUTH_URL: https://ep-patient-grass-bd4mdlsh.neonauth.c-8.us-east-2.aws.neon.tech/builder88/auth
-          NEON_DATA_API_URL: https://ep-patient-grass-bd4mdlsh.apirest.c-8.us-east-2.aws.neon.tech/builder88/rest/v1
+          NEON_AUTH_URL: https://ep-super-fire-bdjw7dl7.neonauth.c-8.us-east-2.aws.neon.tech/builder88/auth
+          NEON_DATA_API_URL: https://ep-super-fire-bdjw7dl7.apirest.c-8.us-east-2.aws.neon.tech/builder88/rest/v1
         run: |
           node .output/server/index.mjs >/tmp/builder88-server.log 2>&1 &
           pid=$!

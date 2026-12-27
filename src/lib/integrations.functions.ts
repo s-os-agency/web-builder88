@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CONNECTORS, connectorMeta, isConnectorId, parseSpreadsheetId, type ConnectorId, type IntegrationConfig } from "@/lib/connectors";
 import { SAMPLE_EVENT_DATA } from "@/lib/automation-shared";
+import { canViewIntegrationConfig } from "@/lib/integration-config-access";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -19,7 +20,7 @@ export type ProjectIntegration = {
   id: ConnectorId;
   available: boolean;
   mine: { connected: boolean; reconnectRequired: boolean; accountLabel: string | null };
-  integration: { config: IntegrationConfig; connectedByMe: boolean; connectedByName: string | null; updatedAt: string } | null;
+  integration: { config: IntegrationConfig; connectedByMe: boolean; canManage: boolean; connectedByName: string | null; updatedAt: string } | null;
 };
 
 export const getProjectIntegrations = createServerFn({ method: "GET" })
@@ -28,13 +29,16 @@ export const getProjectIntegrations = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<ProjectIntegration[]> => {
     const { data: canView } = await context.supabase.rpc("can_view_project", { _pid: data.projectId });
     if (!canView) throw new Error("You don't have access to this app.");
+    const { data: projectRole } = await context.supabase.rpc("project_role", { _pid: data.projectId });
+    const isOwner = projectRole === "owner";
     const { data: rows } = await context.supabase.from("integrations").select("provider, config, connected_by, updated_at").eq("project_id", data.projectId);
-    const ids = [...new Set((rows ?? []).map((r) => r.connected_by).filter((x): x is string => !!x))];
+    const visibleRows = (rows ?? []).filter((r) => canViewIntegrationConfig(projectRole, context.userId, r.connected_by));
+    const ids = [...new Set(visibleRows.map((r) => r.connected_by).filter((x): x is string => !!x))];
     const { data: people } = ids.length ? await context.supabase.from("profiles").select("id, display_name").in("id", ids) : { data: [] };
     const { listConnectionsForUser } = await import("@/lib/appUserConnections.server");
     const mine = await listConnectionsForUser(context.userId);
     return CONNECTORS.map((c) => {
-      const r = rows?.find((x) => x.provider === c.id);
+      const r = visibleRows.find((x) => x.provider === c.id);
       const m = mine.find((x) => x.connector_id === c.id);
       return {
         id: c.id,
@@ -44,6 +48,7 @@ export const getProjectIntegrations = createServerFn({ method: "GET" })
           ? {
               config: (r.config ?? {}) as IntegrationConfig,
               connectedByMe: r.connected_by === context.userId,
+              canManage: isOwner || r.connected_by === context.userId,
               connectedByName: people?.find((p) => p.id === r.connected_by)?.display_name ?? null,
               updatedAt: r.updated_at,
             }

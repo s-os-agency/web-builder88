@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canBulkDeleteProjectFiles } from "@/lib/project-file-access";
 
 export const Route = createFileRoute("/api/files")({
   server: {
@@ -45,14 +46,16 @@ export const Route = createFileRoute("/api/files")({
         if (!/^[0-9a-f-]{36}$/i.test(projectId) || (path !== undefined && (typeof path !== "string" || !path.startsWith(`${projectId}/`)))) {
           return json({ error: "Invalid file." }, 400);
         }
-        const { data } = await user.neon.rpc("can_edit_project", { _pid: projectId });
-        if (!data) return json({ error: "Forbidden." }, 403);
-
-        const storage = await import("@/lib/neon-object-storage.server");
         if (path === undefined) {
+          const { data: role, error } = await user.neon.rpc("project_role", { _pid: projectId });
+          if (!canBulkDeleteProjectFiles(role, error)) return json({ error: "Forbidden." }, 403);
+          const storage = await import("@/lib/neon-object-storage.server");
           await storage.removeProjectFiles(projectId);
           return json({ deleted: true });
         }
+        const { data } = await user.neon.rpc("can_edit_project", { _pid: projectId });
+        if (!data) return json({ error: "Forbidden." }, 403);
+        const storage = await import("@/lib/neon-object-storage.server");
         return json({ deleted: await storage.removeFile(path, projectId) });
       },
     },
