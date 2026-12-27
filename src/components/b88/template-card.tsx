@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { sandboxHtml } from "@/lib/sandbox";
 import { formatPrice } from "@/lib/publishing";
 
-export type TemplateRow = { id: string; name: string; description: string; category: string; price_label: string; uses: number; author_name: string; html: string; price_fils?: number | null; currency?: string };
+export type TemplateRow = { id: string; name: string; description: string; category: string; price_label: string; uses: number; author_name: string; html: string; price_fils?: number | null; currency?: string; sourceUrl?: string };
 
 export function TemplateCard({ t, action }: { t: TemplateRow; action?: React.ReactNode }) {
   return (
@@ -17,8 +17,8 @@ export function TemplateCard({ t, action }: { t: TemplateRow; action?: React.Rea
         <h3 className="mt-1 text-lg font-semibold">{t.name}</h3>
         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{t.description}</p>
         <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-          <span>by {t.author_name}</span>
-          <span className="flex items-center gap-1"><Users className="size-3.5" />{t.uses}</span>
+          <span>{t.author_name}{t.sourceUrl && <> · <a className="text-primary hover:underline" href={t.sourceUrl} target="_blank" rel="noreferrer">Source</a></>}</span>
+          <span className="flex items-center gap-1" title="Template uses"><Users className="size-3.5" />{t.uses} uses</span>
         </div>
         {action ?? <Link to="/templates" className="mt-4 block text-sm font-medium text-primary">Use template →</Link>}
       </div>

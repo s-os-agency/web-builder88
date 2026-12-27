@@ -9,6 +9,7 @@ import { SiteHeader, SiteFooter } from "@/components/b88/site-header";
 import { TemplateCard, type TemplateRow } from "@/components/b88/template-card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { BUILTIN_TEMPLATES, loadTemplateCatalog } from "@/lib/template-catalog";
 import { localDb, setLocalUserScope } from "@/lib/local-db";
 import { formatPrice, isTemplateAvailable } from "@/lib/publishing";
 
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/templates")({
   head: () => ({
     meta: [
       { title: "Templates — Builder88" },
-      { name: "description", content: "Free and premium app templates, including MotionSites designs, built by the Builder88 community. Remix them and share your own." },
-      { property: "og:title", content: "Builder88 community templates" },
-      { property: "og:description", content: "Jumpstart your next app with a community template." },
+      { name: "description", content: "Browse Builder88 templates and animated Motion Sites designs. Choose a model and customize it." },
+      { property: "og:title", content: "Builder88 templates" },
+      { property: "og:description", content: "Start your next app or animated website with a template." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -30,19 +31,20 @@ export const Route = createFileRoute("/templates")({
 function Templates() {
   const [cat, setCat] = useState("All");
   const [userId, setUserId] = useState<string | null>(null);
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null)); const { data } = supabase.auth.onAuthStateChange((_, session) => setUserId(session?.user.id ?? null)); return () => data.subscription.unsubscribe(); }, []);
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_, session) => setUserId(session?.user.id ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
   const navigate = useNavigate();
-  const { data = [], isPending, isError, refetch } = useQuery({
-    queryKey: ["templates", userId ?? "guest"],
-    queryFn: async () => {
-      const query = supabase.from("templates").select("id,name,description,category,price_label,price_fils,currency,uses,author_name,html").order("uses", { ascending: false });
-      const { data, error } = await (userId ? query : query.limit(6));
-      if (error) throw error;
-      return (data ?? []).filter((t) => isTemplateAvailable(t.price_label, t.price_fils));
-    },
+  const { data = BUILTIN_TEMPLATES } = useQuery({
+    queryKey: ["templates", "catalog"],
+    queryFn: loadTemplateCatalog,
+    placeholderData: BUILTIN_TEMPLATES,
+    staleTime: 60_000,
+    retry: false,
   });
   const cats = ["All", ...new Set(data.map((t) => t.category))];
-
   const search = Route.useSearch();
   const startCheckout = useServerFn(startTemplateCheckout);
   const claim = useServerFn(claimTemplatePurchase);
@@ -97,8 +99,8 @@ function Templates() {
     <div className="min-h-screen">
       <SiteHeader />
       <section className="bg-ocean px-5 py-20 text-center">
-        <h1 className="text-5xl font-bold md:text-6xl">Community templates</h1>
-        <p className="mx-auto mt-4 max-w-lg text-lg text-muted-foreground">Pick one, make it yours. Premium templates are paid securely with Ziina. Publish your own from any app's dashboard.</p>
+        <h1 className="text-5xl font-bold md:text-6xl">Templates</h1>
+        <p className="mx-auto mt-4 max-w-lg text-lg text-muted-foreground">Choose a working app or an animated website, then make it yours.</p>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-12">
         <div className="flex flex-wrap gap-2">
@@ -106,12 +108,9 @@ function Templates() {
             <Button key={c} variant={cat === c ? "default" : "outline"} onClick={() => setCat(c)}>{c}</Button>
           ))}
         </div>
-        {isPending && <p className="mt-8 text-sm text-muted-foreground" role="status">Loading templates…</p>}
-        {isError && <div className="mt-8"><p role="alert">Couldn't load templates.</p><Button variant="glass" className="mt-3" onClick={() => void refetch()}>Retry</Button></div>}
-        {!isPending && !isError && data.length === 0 && <p className="mt-8 text-muted-foreground">No community templates have been published yet.</p>}
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.filter((t) => cat === "All" || t.category === cat).map((t) => (
-            <TemplateCard key={t.id} t={t} action={<Button variant="hero" className="mt-4 w-full" disabled={buying === t.id} onClick={() => use(t)}>{t.price_fils ? (buying === t.id ? "Opening checkout…" : `Buy for ${formatPrice(t.price_fils, t.currency ?? "AED")}`) : "Use template"}</Button>} />
+            <TemplateCard key={t.id} t={t} action={<Button variant="hero" className="mt-4 w-full" disabled={buying === t.id || !isTemplateAvailable(t.price_label, t.price_fils)} onClick={() => use(t)}>{!isTemplateAvailable(t.price_label, t.price_fils) ? "Checkout unavailable" : t.price_fils ? (buying === t.id ? "Opening checkout…" : `Buy for ${formatPrice(t.price_fils, t.currency ?? "AED")}`) : "Use template"}</Button>} />
           ))}
         </div>
         {!userId && <div className="mt-8 text-center"><Button variant="hero" onClick={() => void navigate({ to: "/auth", search: { redirect: "/templates" } })}>See more templates</Button></div>}
