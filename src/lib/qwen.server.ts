@@ -57,11 +57,11 @@ async function requestOmni(messages: Message[], signal: AbortSignal): Promise<Re
   finally { clearTimeout(timer); signal.removeEventListener("abort", stop); inflight--; }
 }
 
-export async function streamQwen(messages: Message[], signal: AbortSignal): Promise<Response> {
+export async function streamQwen(messages: Message[], signal: AbortSignal, trial?: {request: Request; userId: string; projectId: string}): Promise<Response> {
   const explicit = process.env["BUILDER88_AI_PROVIDER"]?.trim();
   if (explicit === "vercel-trial") {
     const { requestVercelTrial } = await import("./vercel-trial.server");
-    return requestVercelTrial(messages, signal);
+    return requestVercelTrial(messages, signal, trial);
   }
   if (explicit && explicit !== "omni" && explicit !== "ollama") throw new QwenError("Unknown or disabled inference provider.");
   if (explicit === "omni" || (!explicit && process.env["S_OMNI_BASE_URL"]?.trim())) return requestOmni(messages, signal);

@@ -134,7 +134,7 @@ export const Route = createFileRoute("/api/generate")({
             { role: "system", content: instructions },
             ...(mode === "goal" ? [] : (body.history ?? []).slice(-8).filter(m => m.role === "user" || m.role === "assistant").map(m => ({ role: m.role, content: String(m.content).slice(0, 4000) }))),
             { role: "user", content: userText, ...(attachedImages.length ? { images: attachedImages } : {}) },
-          ], request.signal);
+          ], request.signal, {request, userId: user.userId, projectId: body.projectId});
         } catch (err) {
           return new Response(err instanceof QwenError ? err.message : "Could not reach Qwen.", { status: err instanceof QwenError ? err.status : 503 });
         }

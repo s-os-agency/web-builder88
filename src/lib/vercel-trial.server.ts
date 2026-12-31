@@ -5,14 +5,23 @@ const model = "alibaba/qwen3-coder-30b-a3b";
 const endpoint = "https://ai-gateway.vercel.sh/v1/chat/completions";
 const expires = Date.parse("2027-01-02T20:00:00Z");
 let inflight = false;
-export async function requestVercelTrial(messages: Message[], signal: AbortSignal): Promise<Response> {
+export async function requestVercelTrial(messages: Message[], signal: AbortSignal, trial?: {request: Request; userId: string; projectId: string}): Promise<Response> {
   // This env flag is not evidence of complimentary credit or an account-level hard budget.
   // Set only after owner-approved billing/allowance verification and no automatic refill.
   if (process.env["BUILDER88_AI_PROVIDER"] !== "vercel-trial" ||
       process.env["BUILDER88_VERCEL_TRIAL_ENABLED"] !== "true" ||
       Date.now() >= expires) throw new QwenError("Temporary Vercel coding trial is disabled or expired.");
-  const key = process.env["AI_GATEWAY_API_KEY"]?.trim();
-  if (!key) throw new QwenError("Temporary coding provider credential is not configured.");
+  // Vercel injects the short-lived token for the current invocation. No stored API key,
+  // no user-supplied bearer token, and no production environment use.
+  if (process.env["VERCEL"] !== "1" || process.env["VERCEL_ENV"] !== "preview" ||
+      !trial || trial.userId !== process.env["BUILDER88_TRIAL_OWNER_ID"] ||
+      trial.projectId !== process.env["BUILDER88_TRIAL_PROJECT_ID"]) {
+    throw new QwenError("Single owner preview trial only.",403);
+  }
+  const key = trial.request.headers.get("x-vercel-oidc-token")?.trim();
+  if (!key) throw new QwenError("Current Vercel invocation OIDC credential is unavailable.");
+  const ledgerUrl=process.env["BUILDER88_TRIAL_DATABASE_URL"]?.trim();
+  if(!ledgerUrl) throw new QwenError("Isolated one-shot ledger is not configured.");
   if (messages.some(m => m.images?.length)) throw new QwenError("The temporary coding model supports text only.", 400);
   const input = messages.map(m => ({role:m.role, content:m.content}));
   if (input.reduce((n, m)=>n+m.content.length, 0)>80_000) throw new QwenError("Trial prompt exceeds 80,000 characters.",400);
@@ -24,6 +33,12 @@ export async function requestVercelTrial(messages: Message[], signal: AbortSigna
   const timer = setTimeout(stop, 120_000);
   inflight = true;
   try {
+    // Global-attempt cap: unique, durable marker in a dedicated preview-only Neon branch.
+    // Claim BEFORE network, never delete/retry even if the provider rejects/timeout.
+    const { neon } = await import("@neondatabase/serverless");
+    const sql=neon(ledgerUrl);
+    const rows=await sql`INSERT INTO builder88_trial_attempts (trial_id) VALUES ('vercel-dec31-2026') ON CONFLICT DO NOTHING RETURNING trial_id`;
+    if(rows.length!==1) throw new QwenError("The single preview attempt is already reserved.",429);
     const res = await fetch(endpoint,{method:"POST",redirect:"error",signal:cancel.signal,
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
       body:JSON.stringify({model,messages:input,max_tokens:8192,stream:false})});
