@@ -58,14 +58,21 @@ async function requestOmni(messages: Message[], signal: AbortSignal): Promise<Re
 }
 
 export async function streamQwen(messages: Message[], signal: AbortSignal): Promise<Response> {
-  if (process.env["S_OMNI_BASE_URL"]?.trim()) return requestOmni(messages, signal);
+  const explicit = process.env["BUILDER88_AI_PROVIDER"]?.trim();
+  if (explicit === "vercel-trial") {
+    const { requestVercelTrial } = await import("./vercel-trial.server");
+    return requestVercelTrial(messages, signal);
+  }
+  if (explicit && explicit !== "omni" && explicit !== "ollama") throw new QwenError("Unknown or disabled inference provider.");
+  if (explicit === "omni" || (!explicit && process.env["S_OMNI_BASE_URL"]?.trim())) return requestOmni(messages, signal);
   const base = process.env["OLLAMA_BASE_URL"]?.trim();
   const model = process.env["OLLAMA_MODEL"]?.trim();
   if (!base || !model || !/qwen/i.test(model)) throw new QwenError("Qwen is not configured on this deployment.");
   let url: URL;
   try {
     url = new URL(base);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) || url.username || url.password || url.search || url.hash || (!local && !process.env["OLLAMA_API_KEY"]?.trim())) throw new Error();
     url.pathname = url.pathname.replace(/\/+$/, "") + "/api/chat";
   } catch { throw new QwenError("Qwen endpoint configuration is invalid."); }
   if (inflight >= 4) throw new QwenError("Qwen is busy. Please try again.", 429);
@@ -81,7 +88,7 @@ export async function streamQwen(messages: Message[], signal: AbortSignal): Prom
     const headers: Record<string,string> = { "Content-Type": "application/json", Accept: "application/x-ndjson" };
     const key = process.env["OLLAMA_API_KEY"];
     if (key) headers["Authorization"] = "Bearer " + key;
-    const res = await fetch(url, { method: "POST", headers, signal: cancel.signal, body: JSON.stringify({ model, messages, stream: true, options: { num_predict: 8192 } }) });
+    const res = await fetch(url, { method: "POST", redirect: "error", headers, signal: cancel.signal, body: JSON.stringify({ model, messages, stream: true, options: { num_predict: 8192 } }) });
     if (!res.ok || !res.body) { await res.body?.cancel().catch(() => {}); throw new QwenError("Qwen runtime rejected the request.", res.status === 429 ? 429 : 503); }
     const reader = res.body.getReader(), decoder = new TextDecoder(), encoder = new TextEncoder();
     let ended = false, buffer = "";
