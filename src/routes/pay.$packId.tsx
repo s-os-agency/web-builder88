@@ -78,7 +78,7 @@ function PayPage() {
               <span>{providers.paypal ? `$${(pack.priceUsdCents / 100).toFixed(2)} USD` : "Not configured"}</span>
             </Button>
             {providers.ziinaTest && <p className="text-center text-xs text-primary">Ziina test mode is ON — test cards only, no real charge.</p>}
-            {(!providers.ziina || !providers.paypal) && <p className="text-center text-xs text-muted-foreground">A method marked "Not configured" needs its API secret added in Lovable Cloud secrets.</p>}
+            {(!providers.ziina || !providers.paypal) && <p className="text-center text-xs text-muted-foreground">A method marked "Not configured" needs its API key added to the server environment variables.</p>}
           </div>
 
           <ul className="mt-6 space-y-2 text-xs text-muted-foreground">

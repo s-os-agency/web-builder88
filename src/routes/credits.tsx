@@ -69,7 +69,7 @@ function CreditsPage() {
           {!wallet ? (
             <div className="mt-8 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading your wallet…</div>
           ) : !wallet.billingReady ? (
-            <div className="mt-8 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground">Your wallet database is being activated. Once the credit-pack migration is applied in Lovable Cloud, refresh this page.</div>
+            <div className="mt-8 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground">Your wallet database isn't connected yet. Add DATABASE_URL from Neon to the server's environment variables and refresh — the tables create themselves automatically.</div>
           ) : (
             <div className="mt-8 grid gap-6 lg:grid-cols-5">
               <div className="space-y-6 lg:col-span-3">
@@ -154,7 +154,7 @@ function CreditsPage() {
                         toast.success("Ziina webhook registered!");
                       })}>Register Ziina webhook</Button>
                       <p className="mt-2 text-[11px] text-muted-foreground">Points Ziina payment notifications to <code className="text-xs">/api/public/webhooks/ziina</code>. Requires <code className="text-xs">write_webhooks</code> scope.</p>
-                      {webhookSecret && <div className="mt-3 rounded-xl border border-primary/30 bg-background p-3 text-xs"><strong className="text-primary">Save in Lovable secrets as ZIINA_WEBHOOK_SECRET:</strong><div className="mt-1 break-all font-mono">{webhookSecret}</div></div>}
+                      {webhookSecret && <div className="mt-3 rounded-xl border border-primary/30 bg-background p-3 text-xs"><strong className="text-primary">Save in server environment variables as ZIINA_WEBHOOK_SECRET:</strong><div className="mt-1 break-all font-mono">{webhookSecret}</div></div>}
                     </div>
                   </div>
                 </details>

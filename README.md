@@ -68,27 +68,39 @@ Reasoning settings by mode:
 **Where to put API keys (important):** this repository is public and has a tracked `.env` file. **Never paste secret model API keys into `.env` or any client file.** Add `DEEPSEEK_API_KEY` and `MOONSHOT_API_KEY` (or `TOGETHER_API_KEY`) as server-side secrets in the Lovable editor (Project Settings → Secrets / Cloud secrets) so they apply to `builder88.io` on publish. Commits to `main` sync to Lovable; publishing `builder88.io` still uses the Lovable Publish button.
 
 
-## Credit packs, payment links, Ziina/PayPal checkout and invitation cards
+## Credit packs, payment links, Ziina/PayPal checkout and invitation cards (Neon Postgres · no Supabase · no Cloudflare required)
 
-- **Packs** (defined in `src/lib/credit-packs.ts`): Starter `spark` ($10 / 36 AED, 1,000 credits), Pro `pro` ($25 / 92 AED, 3,000 credits), Studio `studio` ($60 / 220 AED, 8,000 credits), and a giftable Invitation Gift Card `gift-card` ($10 / 36 AED, 1,000 credits). Credit rates: DeepSeek Build 5 credits (Discuss 1), Kimi K3.1 Pro Build 25 (Discuss 5), GPT-6 Astra Build 10. Empty AI responses are refunded automatically via Postgres RPC.
-- **Shareable payment links**: `/pay/<packId>` (for example `/pay/pro` or `/pay/spark`) — clean checkout pages you can paste into WhatsApp, Slack, X or an AI chat.
-- **Checkout security**: prices come only from the server catalog; Ziina amounts are in base units (fils) and verified with Ziina `GET /payment_intent/{id}` (`status: "completed"` + exact amount/currency + settled amount when present). PayPal uses Orders v2 `CAPTURE` and fulfills only on `COMPLETED` capture at the exact price — never on `APPROVED`. Fulfillment is atomic and idempotent in Postgres RPC `b88_fulfill_credit_order`.
-- **Webhooks**: `/api/public/webhooks/ziina` (HMAC-SHA256 `X-Hmac-Signature` verified when `ZIINA_WEBHOOK_SECRET` is set, and always re-verifies with Ziina API before crediting) and `/api/public/webhooks/paypal` (verifies signature via PayPal API when `PAYPAL_WEBHOOK_ID` is set and re-checks order with PayPal). Credits also verify on the `/credits-return` polling page even if webhooks are not configured.
-- **Invitation cards & gift cards** (Kimi Moon Companion model):
-  - Every wallet gets a personal invitation code `B88-XXXXXX` and poster page `/invite/<code>`. A friend who accepts binds once (first inviter only, no self-invites). When that friend's **first paid pack** clears within **24 hours**, both receive **+300 bonus credits** (enforced atomically in Postgres).
-  - Paid gift cards (`gift-card` pack) or owner-minted gift codes (`GIFT-XXXX-XXXX`) redeem once into a wallet via `/invite/<code>` or `/credits`.
-  - Owner tools live at the bottom of `/credits` and require the `B88_ADMIN_KEY` server secret: mint gift cards and register the Ziina webhook with one click (returns `ZIINA_WEBHOOK_SECRET` to save in secrets).
+- **Database: Neon Postgres only.** Set **one** environment variable — `DATABASE_URL` — to your Neon connection string (from Neon Dashboard → Connection Details, e.g. `postgresql://...neon.tech/neondb?sslmode=require`). Tables, indexes and atomic SQL functions live in `db/neon/001_credits.sql` and **create themselves automatically on first request** under a Postgres advisory lock (idempotent, safe to re-run). Billing uses direct SQL via `pg` (`src/lib/neon-db.server.ts`) — no Supabase client, no PostgREST, no `SUPABASE_SERVICE_ROLE_KEY`. Row Level Security is enabled and `PUBLIC` is revoked from all billing tables/functions; only the server's Neon database owner role can reach them.
+- **Packs** (`src/lib/credit-packs.ts`): Spark `spark` ($10 / 36 AED, 1,000 credits), Pro `pro` ($25 / 92 AED, 3,000 credits), Studio `studio` ($60 / 220 AED, 8,000 credits), and Gift Invitation Card `gift-card` ($10 / 36 AED, 1,000 credits). Credit rates: DeepSeek Build 5 (Discuss 1), Kimi K3.1 Pro Build 25 (Discuss 5), GPT-6 Astra Build 10. Empty AI responses are auto-refunded.
+- **Shareable payment links**: `/pay/<packId>` (e.g. `/pay/pro`, `/pay/spark`) — works on any device/browser and binds credits to the buyer's wallet. Pages: `/pricing`, `/credits` (wallet + invite card + owner tools), `/credits-return` (live payment confirmation), `/invite/<code>` (invitation/gift poster card).
+- **Checkout security**: prices come only from the server catalog. Ziina verified via `GET /payment_intent/{id}` (`completed` + exact fils + currency). PayPal Orders v2 `CAPTURE` verified on `COMPLETED` capture + exact cents — never on `APPROVED`. Fulfillment is atomic and idempotent in Postgres (`b88_fulfill_credit_order`).
+- **Webhooks**: `/api/public/webhooks/ziina` (HMAC `X-Hmac-Signature` when `ZIINA_WEBHOOK_SECRET` set + always re-verifies with Ziina API) and `/api/public/webhooks/paypal` (signature verified via PayPal API when `PAYPAL_WEBHOOK_ID` set + re-checks order). Even with no webhooks configured, `/credits-return` verifies directly with the provider.
+- **Invitation cards**:
+  - Personal `B88-XXXXXX` referral card per wallet: friend accepts once (first inviter, no self-invite); on friend's **first paid pack within 24h** both get **+300 bonus credits** atomically in Postgres.
+  - Prepaid single-use `GIFT-XXXX-XXXX` cards (12-month validity) minted after verified payment or by the owner in `/credits` → **Owner tools** (protected by `B88_ADMIN_KEY`). Owner tools also register the Ziina webhook in 1 click.
 - **MCP integration**:
-  - Builder88's `/mcp` server now exposes `list_credit_packs` and `create_payment_link` (creates a real Ziina/PayPal checkout URL for the OAuth-signed-in user).
-  - `.mcp.json` links coding agents to Ziina's official documentation MCP (`https://docs.ziina.com/mcp`). Note: Ziina's MCP is a read-only docs server; money movement uses Ziina's official Payment Intents API.
+  - Builder88 `/mcp` exposes `list_credit_packs` and `create_payment_link` (returns the shareable `/pay/<packId>` link — no Supabase OAuth required).
+  - `.mcp.json` connects coding agents to Ziina's official docs MCP (`https://docs.ziina.com/mcp` — read-only docs; payments use Ziina's Payment Intents API) and Neon's official MCP (`https://mcp.neon.tech/mcp`).
 
-### Database migration (required before selling packs)
-Run/apply `supabase/migrations/20270102120000_builder88_credits.sql` (also mirrored at `drizzle/migrations/0004_builder88_credits.sql`). It is fully idempotent (`IF NOT EXISTS` / `CREATE OR REPLACE`), enables RLS with no public/anon policies, and grants all billing RPCs only to `service_role`. Until applied, Builder88 generation keeps working normally.
+### Running Builder88 without Cloudflare or Supabase (Neon + Node host)
+`vite.config.ts` defaults to Nitro's `node-server` preset outside Lovable's sandbox, producing a standard Node server at `.output/server/index.mjs`. A root `Dockerfile`, `.dockerignore` and `railway.json` are included.
 
-### Server secrets to add in Lovable Cloud (Project Settings → Secrets)
-- Models: `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY` (or `TOGETHER_API_KEY` for both)
-- Ziina: `ZIINA_API_KEY` (scope `write_payment_intents`; add `write_webhooks` for webhook registration); optional `ZIINA_TEST_MODE` (`"true"` for test cards only), `ZIINA_WEBHOOK_SECRET` (recommended)
-- PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`; optional `PAYPAL_SANDBOX` (`"true"` for sandbox) and `PAYPAL_WEBHOOK_ID`
-- Owner / wallet controls: `B88_ADMIN_KEY` (long random passphrase for owner tools), `PUBLIC_APP_ORIGIN` (`https://builder88.io` recommended), optional `B88_BILLING_ENFORCEMENT` (`"false"` disables credit spending checks if you ever want free unlimited mode) and `B88_MAX_DAILY_FREE_CREDITS` (default `15000` = 500 starter wallets/day max).
+Deploy on **Railway** (or Render / Fly.io / any Docker VPS):
+1. Create a project from the GitHub repo (`s-os-agency/web-builder88`) — Railway detects the `Dockerfile` automatically and runs `node .output/server/index.mjs` on `PORT`.
+2. Set environment variables on the host (all secrets stay on the server — never in the public `.env` file):
+   - `DATABASE_URL` = Neon pooled connection string
+   - `PUBLIC_APP_ORIGIN` = `https://builder88.io` (once domain points to the new host)
+   - Models: `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY` (or `TOGETHER_API_KEY`), and optionally Lovable gateway keys if you want GPT-6 Astra fallback (otherwise choose DeepSeek/Kimi)
+   - Ziina: `ZIINA_API_KEY` (with `write_payment_intents` + `write_webhooks`), optional `ZIINA_TEST_MODE` (`"true"`), `ZIINA_WEBHOOK_SECRET`
+   - PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, optional `PAYPAL_SANDBOX` (`"true"`), `PAYPAL_WEBHOOK_ID`
+   - Owner tools: `B88_ADMIN_KEY` (your private passphrase)
+3. Point `builder88.io` DNS (registrar: Name.com) A/CNAME records to your new host, then click **Publish/Deploy**.
+4. Open `https://builder88.io/credits` → **Owner tools** → **Register Ziina webhook** and save the returned `ZIINA_WEBHOOK_SECRET` in the host's environment variables.
 
-**Security warning:** `.env` in this public repository is tracked by Git. Put secret API keys ONLY in Lovable Cloud Secrets — never in `.env`.
+Local Node run:
+```sh
+npm run build        # outputs Node server in .output/server/index.mjs
+DATABASE_URL="postgresql://..." PORT=3000 npm start
+```
+
+**Security warning:** this repository is public and has a tracked `.env` file. Never put API keys or database passwords into `.env` — set them only in your host's environment variables.
