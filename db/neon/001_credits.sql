@@ -1,6 +1,7 @@
--- Builder88 credit packs, verified payments, invitation cards & gift cards.
--- Idempotent by design (safe to re-apply via Supabase migrations, Drizzle or Lovable SQL runner).
--- Money is never credited from browser calls: all functions below are service_role only.
+-- Builder88 credits, verified Ziina/PayPal payments, invitation cards & gift cards on Neon Postgres.
+-- Pure standard PostgreSQL — no Supabase roles, extensions or PostgREST required.
+-- Applied automatically (and idempotently) by src/lib/neon-db.server.ts under a Postgres advisory lock.
+-- Money is only granted by atomic SQL functions inside Postgres; never from browser-supplied amounts.
 
 CREATE TABLE IF NOT EXISTS public.b88_credit_wallets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -282,6 +283,7 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'cards', out_cards);
 END $$;
 
+
 CREATE OR REPLACE FUNCTION public.b88_check_rate_limit(p_key text, p_window_seconds integer, p_max_hits integer)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -303,8 +305,9 @@ ALTER TABLE public.b88_gift_cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.b88_gift_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.b88_rate_buckets ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.b88_credit_wallets, public.b88_credit_orders, public.b88_credit_ledger, public.b88_gift_cards, public.b88_gift_claims, public.b88_rate_buckets FROM anon, authenticated, public;
-GRANT ALL ON public.b88_credit_wallets, public.b88_credit_orders, public.b88_credit_ledger, public.b88_gift_cards, public.b88_gift_claims, public.b88_rate_buckets TO service_role;
+-- App connects with its own Neon database owner role (bypasses RLS, owns tables & functions).
+-- Revoke direct table access and function EXECUTE from PUBLIC so no other DB role can mint or spend credits.
+REVOKE ALL ON public.b88_credit_wallets, public.b88_credit_orders, public.b88_credit_ledger, public.b88_gift_cards, public.b88_gift_claims, public.b88_rate_buckets FROM PUBLIC;
 
 DO $$
 DECLARE fn text;
@@ -314,7 +317,6 @@ BEGIN
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND (p.proname LIKE 'b88_%' OR p.proname LIKE '\_b88\_%')
   LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM public, anon, authenticated;', fn);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role;', fn);
+    EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC;', fn);
   END LOOP;
 END $$;

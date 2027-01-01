@@ -11,7 +11,10 @@ export const Route = createFileRoute("/api/billing/order")({
         try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
         try {
           const r = await verifyAndGetOrder(request, String(body.orderId ?? ""));
-          return Response.json(r);
+          const { setCookie, ...rest } = r;
+          const headers: Record<string, string> = { "cache-control": "no-store" };
+          if (setCookie) headers["set-cookie"] = setCookie;
+          return Response.json(rest, { headers });
         } catch (err) {
           const status = err instanceof BillingError ? err.status : 500;
           return Response.json({ error: err instanceof Error ? err.message : "Could not check order." }, { status });
