@@ -8,6 +8,7 @@ const NAV = [
   { to: "/features", label: "Features" },
   { to: "/templates", label: "Templates" },
   { to: "/pricing", label: "Pricing" },
+  { to: "/credits", label: "Credits" },
 ] as const;
 
 export function SiteHeader() {
