@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowUp, FileText, Hammer, Lightbulb, ListChecks, Loader2, Paperclip, Slash, Square, Target, X } from "lucide-react";
+import { ArrowUp, FileText, Hammer, Lightbulb, ListChecks, Loader2, Paperclip, Slash, Sparkles, Square, Target, X } from "lucide-react";
+import { BUILDER_MODEL_OPTIONS, normalizeBuilderModel, useBuilderModelChoice } from "@/lib/builder-models";
 import { commandMenu, type MenuItem, type StartMode } from "@/lib/commands";
 import { classifyFile, fileUrl, uploadAsset, type ChatAttachment } from "@/lib/uploads";
 import { formatBytes } from "@/lib/files";
@@ -38,6 +39,7 @@ export function Composer(props: {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   const { value, onChange, mode, busy } = props;
+  const [modelChoice, setModelChoice] = useBuilderModelChoice();
   const [pending, setPending] = useState<Pending[]>([]);
   const [active, setActive] = useState(0);
   const [menuClosed, setMenuClosed] = useState(false);
@@ -178,7 +180,7 @@ export function Composer(props: {
           placeholder={animate ? `${LEAD[mode]}${typed}` : PLACEHOLDER[mode]}
           className="w-full resize-none bg-transparent px-2 py-1 text-sm outline-none placeholder:text-muted-foreground"
         />
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <div role="group" aria-label="Chat mode" className="flex rounded-full bg-background p-0.5 text-xs">
             <ModeBtn on={mode === "build"} onClick={() => props.onModeChange("build")} icon={<Hammer className="size-3" />} label="Build" />
             <ModeBtn on={mode === "plan"} onClick={() => props.onModeChange("plan")} icon={<ListChecks className="size-3" />} label="Plan" />
@@ -188,6 +190,21 @@ export function Composer(props: {
           <button onClick={() => fileRef.current?.click()} aria-label="Attach files" title="Attach images or files" className="ml-1 rounded-full p-1.5 text-muted-foreground hover:bg-background hover:text-foreground"><Paperclip className="size-4" /></button>
           <button onClick={() => { onChange("/"); setMenuClosed(false); props.textareaRef.current?.focus(); }} aria-label="Commands" title="Commands" className="rounded-full p-1.5 text-muted-foreground hover:bg-background hover:text-foreground"><Slash className="size-4" /></button>
           <input ref={fileRef} type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
+          <label title={BUILDER_MODEL_OPTIONS.find((o) => o.value === modelChoice)?.description} className="ml-1 flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1.5 text-xs text-muted-foreground">
+            <Sparkles className="size-3 shrink-0 text-primary" />
+            <span className="sr-only">AI model</span>
+            <select
+              aria-label="AI model"
+              value={modelChoice}
+              disabled={busy}
+              onChange={(e) => setModelChoice(normalizeBuilderModel(e.target.value))}
+              className="max-w-[84px] cursor-pointer truncate bg-transparent text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {BUILDER_MODEL_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value} title={o.description} className="bg-background text-foreground">{o.shortLabel}</option>
+              ))}
+            </select>
+          </label>
           <div className="ml-auto">
             {busy ? (
               <button onClick={props.onStop} aria-label="Stop" className="flex size-8 items-center justify-center rounded-full bg-surface-2"><Square className="size-3.5" /></button>

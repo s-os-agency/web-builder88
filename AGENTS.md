@@ -13,6 +13,7 @@
 - App emails use the managed `sendTemplateEmail` helper from feature-specific server code, with event-derived idempotency keys; why: delivery, suppression and unsubscribe handling belong to the managed service, not a local queue or generic send endpoint.
 - Initial Build/Plan/Goal selections use `firstPrompt` and the builder's existing command handler; why: first-page requests must follow the same plan-only and goal execution paths as chat commands.
 - AI generation streams from the server route `/api/generate`, which verifies the bearer token and project edit rights itself; why: server routes skip server-fn middleware.
+- Custom open-weight model streaming (DeepSeek V4.1 Flash 1214 and Kimi K3.1 Pro) lives in `src/lib/builder-models.server.ts` with client-safe labels/choices in `src/lib/builder-models.ts`; when a custom choice is unavailable `/api/generate` falls back to the Lovable gateway (`gpt-6-astra`) and reports the serving engine via `x-builder88-model-used`.
 - Generated apps render only through `sandboxHtml()` in iframes without `allow-same-origin`; why: srcdoc would otherwise inherit the app origin and its login session.
 - Project access goes through the `project_role` / `can_view_project` / `can_edit_project` SQL helpers; why: one place for owner + teammate rules.
 - Public apps are read via the `get_public_app` and `log_app_view` functions only; why: no anonymous read access to the projects table.

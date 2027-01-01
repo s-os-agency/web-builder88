@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft, Code2, Eye, History, Monitor, Palette, Puzzle, RefreshCw,
-  Download, Smartphone, Tablet, TriangleAlert, X,
+  Download, Smartphone, Tablet, TriangleAlert, X, Coins,
 } from "lucide-react";
 import { localDb as supabase } from "@/lib/local-db";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/li
 import { PLUGINS, pluginByKey, type Plugin } from "@/lib/plugins";
 import { BUILTIN_PREFIX, BUILTIN_SKILLS } from "@/lib/skills";
 import { takeStartAttachments, type ChatAttachment } from "@/lib/uploads";
+import { getBuilderModelChoice, modelChoiceLabel } from "@/lib/builder-models";
 
 export const Route = createFileRoute("/_authenticated/build/$id")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
@@ -84,6 +85,8 @@ function Builder() {
   const [mode, setMode] = useState<ComposerMode>("build");
   const [streaming, setStreaming] = useState<string | null>(null);
   const [streamLabel, setStreamLabel] = useState<string | null>(null);
+  const [lastModelUsed, setLastModelUsed] = useState<string | null>(null);
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [html, setHtml] = useState<string | null>(null);
   const [view, setView] = useState<"preview" | "code">("preview");
   const [device, setDevice] = useState<keyof typeof DEVICES>("desktop");
@@ -106,10 +109,17 @@ function Builder() {
   const messagesRef = useRef<Msg[]>([]);
   const noticeRef = useRef<Map<string, number>>(new Map());
   const autoSent = useRef(false);
+  const lastAiBuildAtRef = useRef(0);
+  const lastAutoFixAtRef = useRef(0);
 
   useEffect(() => { htmlRef.current = html; setRuntimeErrors([]); }, [html, reloadKey]);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => listenSandboxStorage(), []);
+  useEffect(() => {
+    void fetch("/api/billing/balance", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j: { balance?: number; billingReady?: boolean } | null) => {
+      if (j && j.billingReady && typeof j.balance === "number") setCreditBalance(j.balance);
+    }).catch(() => undefined);
+  }, []);
   useEffect(() => attachBridge({
     getFrame: () => frameRef.current,
     target: { projectId: id },
@@ -137,6 +147,24 @@ function Builder() {
   const style = (project?.style ?? {}) as AppStyle;
   const busy = streaming !== null || goalRunningId !== null;
 
+  // Self-healing preview: if a fresh AI build throws runtime errors, auto-fix ONCE (never loops).
+  useEffect(() => {
+    if (!runtimeErrors.length || busy || !html) return;
+    if (Date.now() - lastAiBuildAtRef.current > 45_000) return;
+    if (Date.now() - lastAutoFixAtRef.current < 180_000) return;
+    lastAutoFixAtRef.current = Date.now();
+    const errs = [...runtimeErrors];
+    setRuntimeErrors([]);
+    void runAI({
+      mode: "build",
+      display: "Auto-fixing preview error",
+      prompt: "The preview reported runtime errors right after building. Fix every one cleanly while keeping all working features.",
+      errors: errs,
+      noSuggestions: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runtimeErrors, busy, html]);
+
   const skillIndex = useMemo(() => {
     const out: { cmd: string; ref: string; title: string }[] = BUILTIN_SKILLS.map((s) => ({ cmd: s.key, ref: `${BUILTIN_PREFIX}${s.key}`, title: s.title }));
     for (const s of [...(lib?.mine ?? []), ...(lib?.community ?? [])]) if (!out.some((x) => x.cmd === s.name)) out.push({ cmd: s.name, ref: s.id, title: s.title });
@@ -161,9 +189,23 @@ function Builder() {
         method: "POST",
         signal: ac.signal,
         headers: { "content-type": "application/json", },
-        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], ...body }),
+        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], model: getBuilderModelChoice(), ...body }),
       });
+      if (res.status === 402) {
+        let msg = "You're out of build credits. Get a credit pack to keep building.";
+        try { const j = (await res.json()) as { message?: string }; if (j.message) msg = j.message; } catch { /* ignore */ }
+        toast.error(msg, { action: { label: "Get credits", onClick: () => navigate({ to: "/pricing" }) } });
+        setStreaming(null);
+        return "";
+      }
       if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong");
+      const balHeader = res.headers.get("x-builder88-credits-balance");
+      if (balHeader !== null) setCreditBalance(Number(balHeader));
+      const usedModel = res.headers.get("x-builder88-model-used");
+      if (usedModel) setLastModelUsed(usedModel);
+      if (usedModel && res.headers.get("x-builder88-fallback") === "1") {
+        toast.info(`Using ${modelChoiceLabel(usedModel)} for this build`, { description: "The first-choice model wasn't available, so we switched automatically." });
+      }
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       for (;;) {
@@ -219,6 +261,7 @@ function Builder() {
         built = !versionError;
         setHtml(newHtml);
         htmlRef.current = newHtml;
+        lastAiBuildAtRef.current = Date.now();
         setMobileTab("preview");
         void refetch();
         qc.invalidateQueries({ queryKey: ["versions", id] });
@@ -431,6 +474,8 @@ function Builder() {
         <LogoMark className="size-6" />
         <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} aria-label="App name" className="w-28 truncate rounded-md bg-transparent px-2 py-1 font-display font-semibold outline-none hover:bg-surface focus:bg-surface sm:w-56" />
         <div className="ml-auto flex items-center gap-1">
+          {creditBalance !== null && <Link to="/credits" title="Build credits — click to view wallet or top up" className="mr-1 flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-surface-2"><Coins className="size-3" />{creditBalance}</Link>}
+          {lastModelUsed && <span className="mr-1 hidden rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground xl:inline-block" title="AI model that served the last response">{modelChoiceLabel(lastModelUsed)}</span>}
           <div className="mr-2 hidden items-center rounded-full border border-border p-0.5 lg:flex">
             {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {
               const I = d === "desktop" ? Monitor : d === "tablet" ? Tablet : Smartphone;
