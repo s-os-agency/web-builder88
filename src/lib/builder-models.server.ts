@@ -30,6 +30,8 @@ export type CustomStreamInput = {
   images: string[];
   prompt: string;
   hasErrors: boolean;
+  /** Called when a stream produced zero visible text (used for automatic credit refunds). */
+  onEmptyResponse?: () => void | Promise<void>;
 };
 
 const DEEPSEEK_HF = "deepseek-ai/DeepSeek-V4.1-Flash-1214";
@@ -175,6 +177,7 @@ function buildPayload(
       }
       payload["temperature"] = 1.0;
       payload["top_p"] = 1.0;
+      if (input.mode === "goal") payload["response_format"] = { type: "json_object" };
     } else {
       // Aggregator OpenAI-compatible APIs: reasoning_effort only, omit provider-specific `thinking` block.
       payload["reasoning_effort"] = effortForDeepSeek(input);
@@ -293,6 +296,7 @@ function toTextResponse(
   req: PendingRequest,
   callerSignal: AbortSignal,
   headers: Record<string, string>,
+  onEmptyResponse?: (() => void | Promise<void>) | undefined,
 ): Response {
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
@@ -327,6 +331,13 @@ function toTextResponse(
         } catch {
           /* stream already closed */
         }
+      };
+
+      let onEmptyFired = false;
+      const notifyEmpty = () => {
+        if (onEmptyFired) return;
+        onEmptyFired = true;
+        try { void onEmptyResponse?.(); } catch { /* ignore */ }
       };
 
       const handleLine = (raw: string): boolean => {
@@ -376,14 +387,17 @@ function toTextResponse(
         buffer += decoder.decode();
         if (buffer.trim()) handleLine(buffer);
         if (!callerSignal.aborted) {
-          if (!sawText)
+          if (!sawText) {
+            notifyEmpty();
             emit("\n\n[[ERROR:The model returned an empty response. Please try again.]]");
+          }
           else if (sawLengthStop)
             emit(
               "\n\n[[ERROR:The response hit the output length limit. Your previous saved app is unchanged — try a smaller step.]]",
             );
         }
       } catch {
+        if (!sawText) notifyEmpty();
         if (!callerSignal.aborted) {
           emit(
             timedOut
@@ -463,7 +477,7 @@ export async function streamCustomBuilderModel(
       "x-builder88-upstream-model": target.model,
       "x-builder88-provider": target.provider,
       "x-builder88-fallback": isFallback ? "1" : "0",
-    });
+    }, input.onEmptyResponse);
   }
   return null;
 }

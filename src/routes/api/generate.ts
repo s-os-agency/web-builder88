@@ -133,6 +133,9 @@ export const Route = createFileRoute("/api/generate")({
         for (const img of images.slice(0, 4)) content.push({ type: "input_image", image_url: img, detail: "auto" });
 
         const choice = normalizeBuilderModel(body.model);
+        const { gateGeneration } = await import("@/lib/credits.server");
+        const gate = await gateGeneration({ request, choice, mode });
+        if (!gate.ok) return gate.response;
         const customImages = [...(referenceImage ? [referenceImage] : []), ...images.slice(0, 4)];
         const custom = await streamCustomBuilderModel({
           choice,
@@ -144,12 +147,17 @@ export const Route = createFileRoute("/api/generate")({
           prompt: String(body.prompt ?? ""),
           hasErrors: errors.length > 0,
           signal: request.signal,
+          ...(gate.onEmpty ? { onEmptyResponse: gate.onEmpty } : {}),
         });
-        if (custom) return custom;
+        if (custom) {
+          for (const [k, v] of Object.entries(gate.headers)) custom.headers.set(k, v);
+          return custom;
+        }
 
         const lovableIsFallback = choice !== "gpt-6-astra";
         if (lovableIsFallback && !lovableFallbackAllowed()) {
-          return new Response("The configured AI model is busy right now. Please try again shortly.", { status: 503 });
+          await gate.onEmpty?.();
+          return new Response("The configured AI model is busy right now. Please try again shortly.", { status: 503, headers: gate.headers });
         }
 
         const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
@@ -182,11 +190,12 @@ export const Route = createFileRoute("/api/generate")({
               controller.close();
             },
           });
-          return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache", "x-builder88-model": choice, "x-builder88-model-used": "gpt-6-astra", "x-builder88-fallback": lovableIsFallback ? "1" : "0" } });
+          return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache", ...gate.headers, "x-builder88-model": choice, "x-builder88-model-used": "gpt-6-astra", "x-builder88-fallback": lovableIsFallback ? "1" : "0" } });
         } catch (err) {
+          await gate.onEmpty?.();
           const status = err instanceof GatewayError ? err.httpStatus ?? 500 : 500;
           const msg = status === 429 ? "Too many requests right now, please wait a moment." : status === 402 ? "AI credits are exhausted for this workspace." : "Could not reach the AI. Please try again.";
-          return new Response(msg, { status });
+          return new Response(msg, { status, headers: gate.headers });
         }
       },
     },
