@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { normalizeBuilderModel } from "@/lib/builder-models";
+import { lovableFallbackAllowed, streamCustomBuilderModel } from "@/lib/builder-models.server";
 
 type Attachment = { kind: "image" | "file" | "text"; name: string; path?: string; text?: string; type?: string };
 
@@ -16,6 +18,8 @@ type Body = {
   errors?: string[];
   plugins?: unknown;
   projectSkills?: unknown;
+  /** Optional model choice from the composer ("auto", "deepseek-flash", "kimi-k3.1-pro", "gpt-6-astra"). */
+  model?: string;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -128,6 +132,26 @@ export const Route = createFileRoute("/api/generate")({
         if (referenceImage) content.push({ type: "input_image", image_url: referenceImage, detail: "auto" });
         for (const img of images.slice(0, 4)) content.push({ type: "input_image", image_url: img, detail: "auto" });
 
+        const choice = normalizeBuilderModel(body.model);
+        const customImages = [...(referenceImage ? [referenceImage] : []), ...images.slice(0, 4)];
+        const custom = await streamCustomBuilderModel({
+          choice,
+          mode,
+          instructions,
+          userText,
+          history: Array.isArray(body.history) ? body.history : [],
+          images: customImages,
+          prompt: String(body.prompt ?? ""),
+          hasErrors: errors.length > 0,
+          signal: request.signal,
+        });
+        if (custom) return custom;
+
+        const lovableIsFallback = choice !== "gpt-6-astra";
+        if (lovableIsFallback && !lovableFallbackAllowed()) {
+          return new Response("The configured AI model is busy right now. Please try again shortly.", { status: 503 });
+        }
+
         const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
         try {
           const stream = await streamResponse(
@@ -158,7 +182,7 @@ export const Route = createFileRoute("/api/generate")({
               controller.close();
             },
           });
-          return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" } });
+          return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache", "x-builder88-model": choice, "x-builder88-model-used": "gpt-6-astra", "x-builder88-fallback": lovableIsFallback ? "1" : "0" } });
         } catch (err) {
           const status = err instanceof GatewayError ? err.httpStatus ?? 500 : 500;
           const msg = status === 429 ? "Too many requests right now, please wait a moment." : status === 402 ? "AI credits are exhausted for this workspace." : "Could not reach the AI. Please try again.";

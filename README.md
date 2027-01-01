@@ -48,3 +48,21 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## AI model routing (Builder88)
+
+Chat generation (`/api/generate`) can run on open-weight Hugging Face models through standard OpenAI-compatible APIs, or on the built-in Lovable AI Gateway.
+
+- **DeepSeek V4.1 Flash 1214** (`deepseek-ai/DeepSeek-V4.1-Flash-1214` on HF, Model Passport `S-MODEL-002` in `s-os-agency/s-models`): default workhorse for Build/Discuss/Goal.
+  - Official DeepSeek API: set `DEEPSEEK_API_KEY` (uses model `deepseek-flash`, base `https://api.deepseek.com`).
+- **Kimi K3.1 Pro** (`moonshotai/Kimi-K3.1-Pro` on HF, Model Passport `S-MODEL-003` in `s-os-agency/s-models`): pro/heavy-build lane and automatic backup.
+  - Official Moonshot API: set `MOONSHOT_API_KEY` (or `KIMI_API_KEY`) (uses model `kimi-k3.1-pro`, base `https://api.moonshot.ai/v1`).
+- **One-key option (Together AI)**: set `TOGETHER_API_KEY` instead of the direct keys above to route both models through Together AI. Direct keys take priority when present.
+- **GPT-6 Astra (Lovable)**: existing default gateway. Used when the user selects it in the composer, or automatically when custom model keys are not set or all configured custom providers fail before streaming starts.
+
+Reasoning settings by mode:
+- Discuss: DeepSeek non-thinking for fast answers (on Together: `low` effort); Kimi `low` effort. Chain-of-thought (`reasoning_content`) is never forwarded to chat.
+- Build: `low` effort for small tweaks and `/fix`; `high` effort for new apps. `/goal` planning uses `high` effort (never `max` by default).
+- Optional overrides (server env): `BUILDER_DEFAULT_ENGINE` (`deepseek-flash` or `kimi-k3.1-pro`), `BUILDER_DEEPSEEK_EFFORT` (`low`/`high`/`max`), `BUILDER_KIMI_EFFORT` (`low`/`high`/`max`), `BUILDER_FALLBACK_TO_LOVABLE` (`false` to disable fallback to Lovable credits when custom providers fail).
+
+**Where to put API keys (important):** this repository is public and has a tracked `.env` file. **Never paste secret model API keys into `.env` or any client file.** Add `DEEPSEEK_API_KEY` and `MOONSHOT_API_KEY` (or `TOGETHER_API_KEY`) as server-side secrets in the Lovable editor (Project Settings → Secrets / Cloud secrets) so they apply to `builder88.io` on publish. Commits to `main` sync to Lovable; publishing `builder88.io` still uses the Lovable Publish button.
