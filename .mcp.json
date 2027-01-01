@@ -2,6 +2,9 @@
   "mcpServers": {
     "ziina-docs": {
       "url": "https://docs.ziina.com/mcp"
+    },
+    "neon": {
+      "url": "https://mcp.neon.tech/mcp"
     }
   }
 }

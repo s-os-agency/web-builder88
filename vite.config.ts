@@ -10,6 +10,9 @@ import { loadEnv, type ConfigEnv } from "vite";
 import path from "node:path";
 
 const config = defineConfig({
+  // Standard Node.js server output (.output/server/index.mjs) for Railway, Render, Docker or a VPS.
+  // Inside Lovable's own build sandbox Lovable still overrides this with its Cloudflare preset.
+  nitro: { preset: "node-server" },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
