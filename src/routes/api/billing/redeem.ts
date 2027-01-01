@@ -11,7 +11,10 @@ export const Route = createFileRoute("/api/billing/redeem")({
         try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
         try {
           const r = await redeemOrAdminAction(request, body);
-          return Response.json(r);
+          const { setCookie, ...rest } = r;
+          const headers: Record<string, string> = { "cache-control": "no-store" };
+          if (typeof setCookie === "string" && setCookie) headers["set-cookie"] = setCookie;
+          return Response.json(rest, { headers });
         } catch (err) {
           const status = err instanceof BillingError ? err.status : 500;
           return Response.json({ ok: false, error: err instanceof Error ? err.message : "Could not process request." }, { status });
