@@ -1,0 +1,20 @@
+# Build Builder88's Docker image in Google Cloud Build and push to Artifact Registry.
+# Secrets are NEVER passed here — Cloud Run reads them from Secret Manager (see scripts/deploy-cloud-run.sh).
+substitutions:
+  _REGION: us-central1
+  _REPO_NAME: builder88
+  _SERVICE: builder88
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_SERVICE}:$COMMIT_SHA
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_SERVICE}:latest
+      - .
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_SERVICE}:$COMMIT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO_NAME}/${_SERVICE}:latest
