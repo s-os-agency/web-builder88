@@ -24,6 +24,7 @@ import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/li
 import { PLUGINS, pluginByKey, type Plugin } from "@/lib/plugins";
 import { BUILTIN_PREFIX, BUILTIN_SKILLS } from "@/lib/skills";
 import { takeStartAttachments, type ChatAttachment } from "@/lib/uploads";
+import { getBuilderModelChoice, modelChoiceLabel } from "@/lib/builder-models";
 
 export const Route = createFileRoute("/_authenticated/build/$id")({
   validateSearch: (s: Record<string, unknown>): { prompt?: string } => (typeof s["prompt"] === "string" ? { prompt: s["prompt"] } : {}),
@@ -84,6 +85,7 @@ function Builder() {
   const [mode, setMode] = useState<ComposerMode>("build");
   const [streaming, setStreaming] = useState<string | null>(null);
   const [streamLabel, setStreamLabel] = useState<string | null>(null);
+  const [lastModelUsed, setLastModelUsed] = useState<string | null>(null);
   const [html, setHtml] = useState<string | null>(null);
   const [view, setView] = useState<"preview" | "code">("preview");
   const [device, setDevice] = useState<keyof typeof DEVICES>("desktop");
@@ -161,9 +163,14 @@ function Builder() {
         method: "POST",
         signal: ac.signal,
         headers: { "content-type": "application/json", },
-        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], ...body }),
+        body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], model: getBuilderModelChoice(), ...body }),
       });
       if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong");
+      const usedModel = res.headers.get("x-builder88-model-used");
+      if (usedModel) setLastModelUsed(usedModel);
+      if (usedModel && res.headers.get("x-builder88-fallback") === "1") {
+        toast.info(`Using ${modelChoiceLabel(usedModel)} for this build`, { description: "The first-choice model wasn't available, so we switched automatically." });
+      }
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       for (;;) {
@@ -431,6 +438,7 @@ function Builder() {
         <LogoMark className="size-6" />
         <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} aria-label="App name" className="w-28 truncate rounded-md bg-transparent px-2 py-1 font-display font-semibold outline-none hover:bg-surface focus:bg-surface sm:w-56" />
         <div className="ml-auto flex items-center gap-1">
+          {lastModelUsed && <span className="mr-1 hidden rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground xl:inline-block" title="AI model that served the last response">{modelChoiceLabel(lastModelUsed)}</span>}
           <div className="mr-2 hidden items-center rounded-full border border-border p-0.5 lg:flex">
             {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {
               const I = d === "desktop" ? Monitor : d === "tablet" ? Tablet : Smartphone;
