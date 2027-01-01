@@ -2,6 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CONNECTORS, connectorMeta, isConnectorId, parseSpreadsheetId, type ConnectorId, type IntegrationConfig } from "@/lib/connectors";
 import { SAMPLE_EVENT_DATA } from "@/lib/automation-shared";
+import {
+  canConfigureIntegration,
+  canEditProjectWithVerifiedEmail,
+  canTestIntegration,
+  canViewIntegrationConfig,
+} from "@/lib/integration-config-access";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -19,7 +25,7 @@ export type ProjectIntegration = {
   id: ConnectorId;
   available: boolean;
   mine: { connected: boolean; reconnectRequired: boolean; accountLabel: string | null };
-  integration: { config: IntegrationConfig; connectedByMe: boolean; connectedByName: string | null; updatedAt: string } | null;
+  integration: { config: IntegrationConfig; connectedByMe: boolean; canManage: boolean; connectedByName: string | null; updatedAt: string } | null;
 };
 
 export const getProjectIntegrations = createServerFn({ method: "GET" })
@@ -28,13 +34,16 @@ export const getProjectIntegrations = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<ProjectIntegration[]> => {
     const { data: canView } = await context.supabase.rpc("can_view_project", { _pid: data.projectId });
     if (!canView) throw new Error("You don't have access to this app.");
+    const { data: projectRole } = await context.supabase.rpc("project_role", { _pid: data.projectId });
+    const isOwner = projectRole === "owner";
     const { data: rows } = await context.supabase.from("integrations").select("provider, config, connected_by, updated_at").eq("project_id", data.projectId);
-    const ids = [...new Set((rows ?? []).map((r) => r.connected_by).filter((x): x is string => !!x))];
+    const visibleRows = (rows ?? []).filter((r) => canViewIntegrationConfig(projectRole, context.userId, r.connected_by));
+    const ids = [...new Set(visibleRows.map((r) => r.connected_by).filter((x): x is string => !!x))];
     const { data: people } = ids.length ? await context.supabase.from("profiles").select("id, display_name").in("id", ids) : { data: [] };
     const { listConnectionsForUser } = await import("@/lib/appUserConnections.server");
     const mine = await listConnectionsForUser(context.userId);
     return CONNECTORS.map((c) => {
-      const r = rows?.find((x) => x.provider === c.id);
+      const r = visibleRows.find((x) => x.provider === c.id);
       const m = mine.find((x) => x.connector_id === c.id);
       return {
         id: c.id,
@@ -44,6 +53,7 @@ export const getProjectIntegrations = createServerFn({ method: "GET" })
           ? {
               config: (r.config ?? {}) as IntegrationConfig,
               connectedByMe: r.connected_by === context.userId,
+              canManage: isOwner || r.connected_by === context.userId,
               connectedByName: people?.find((p) => p.id === r.connected_by)?.display_name ?? null,
               updatedAt: r.updated_at,
             }
@@ -59,8 +69,36 @@ export const saveIntegration = createServerFn({ method: "POST" })
     return { projectId: pid(d), connectorId: d.connectorId, config: (d.config ?? {}) as IntegrationConfig };
   })
   .handler(async ({ data, context }) => {
-    const { data: canEdit } = await context.supabase.rpc("can_edit_project", { _pid: data.projectId });
-    if (!canEdit) throw new Error("Only owners and editors can set up integrations.");
+    const { data: projectRole, error: roleError } = await context.supabase.rpc("project_role", {
+      _pid: data.projectId,
+    });
+    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims["emailVerified"])) {
+      throw new Error("Only project owners and verified editors can set up integrations.");
+    }
+    const { data: canEdit, error: canEditError } = await context.supabase.rpc("can_edit_project", {
+      _pid: data.projectId,
+    });
+    if (canEditError || !canEdit)
+      throw new Error("Only project owners and verified editors can set up integrations.");
+    const { data: existingIntegration, error: existingIntegrationError } = await context.supabase
+      .from("integrations")
+      .select("connected_by")
+      .eq("project_id", data.projectId)
+      .eq("provider", data.connectorId)
+      .maybeSingle();
+    if (existingIntegrationError) throw new Error("Couldn't verify integration access.");
+    if (
+      !canConfigureIntegration(
+        projectRole,
+        context.claims["emailVerified"],
+        context.userId,
+        existingIntegration?.connected_by ?? null,
+      )
+    ) {
+      throw new Error(
+        "Only the project owner or the teammate who connected this integration can change it.",
+      );
+    }
     const meta = connectorMeta(data.connectorId)!;
     const { getConnectionKeyForUser } = await import("@/lib/appUserConnections.server");
     if (!(await getConnectionKeyForUser(context.userId, data.connectorId))) throw new Error(`Connect your ${meta.name} account first.`);
@@ -93,9 +131,8 @@ export const saveIntegration = createServerFn({ method: "POST" })
     } catch (err) {
       throw friendly(err);
     }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();
-    const { error } = await supabaseAdmin.from("integrations").upsert(
+    const { error } = await context.supabase.from("integrations").upsert(
       { project_id: data.projectId, provider: data.connectorId, connected_by: context.userId, config: config as never, updated_at: now, connected_at: now },
       { onConflict: "project_id,provider" },
     );
@@ -138,8 +175,37 @@ export const testIntegration = createServerFn({ method: "POST" })
     return { projectId: pid(d), connectorId: d.connectorId };
   })
   .handler(async ({ data, context }) => {
-    const { data: canEdit } = await context.supabase.rpc("can_edit_project", { _pid: data.projectId });
-    if (!canEdit) throw new Error("Only owners and editors can test integrations.");
+    const { data: projectRole, error: roleError } = await context.supabase.rpc("project_role", {
+      _pid: data.projectId,
+    });
+    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims["emailVerified"])) {
+      throw new Error("Only project owners and verified editors can test integrations.");
+    }
+    const { data: canEdit, error: canEditError } = await context.supabase.rpc("can_edit_project", {
+      _pid: data.projectId,
+    });
+    if (canEditError || !canEdit)
+      throw new Error("Only project owners and verified editors can test integrations.");
+    const { data: integration, error: integrationError } = await context.supabase
+      .from("integrations")
+      .select("connected_by")
+      .eq("project_id", data.projectId)
+      .eq("provider", data.connectorId)
+      .maybeSingle();
+    if (
+      integrationError ||
+      !integration ||
+      !canTestIntegration(
+        projectRole,
+        context.claims["emailVerified"],
+        context.userId,
+        integration.connected_by,
+      )
+    ) {
+      throw new Error(
+        "Only the project owner or the teammate who connected this integration can run a test.",
+      );
+    }
     const { data: proj } = await context.supabase.from("projects").select("name").eq("id", data.projectId).single();
     const app = proj?.name ?? "your app";
     const { performIntegration } = await import("@/lib/integrations.server");
@@ -173,8 +239,17 @@ export const runAutomationNow = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: a } = await context.supabase.from("automations").select("*").eq("id", data.automationId).maybeSingle();
     if (!a) throw new Error("Automation not found.");
-    const { data: canEdit } = await context.supabase.rpc("can_edit_project", { _pid: a.project_id });
-    if (!canEdit) throw new Error("Only owners and editors can run automations.");
+    const { data: projectRole, error: roleError } = await context.supabase.rpc("project_role", {
+      _pid: a.project_id,
+    });
+    if (roleError || !canEditProjectWithVerifiedEmail(projectRole, context.claims["emailVerified"])) {
+      throw new Error("Only project owners and verified editors can run automations.");
+    }
+    const { data: canEdit, error: canEditError } = await context.supabase.rpc("can_edit_project", {
+      _pid: a.project_id,
+    });
+    if (canEditError || !canEdit)
+      throw new Error("Only project owners and verified editors can run automations.");
     const { executeAutomation } = await import("@/lib/automations.server");
     return executeAutomation(a, { ...SAMPLE_EVENT_DATA, app: "Test run" }, "test");
   });

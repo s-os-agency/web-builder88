@@ -21,6 +21,7 @@ import { Route as AuthenticatedConnectionsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as AuthenticatedSkillsRouteImport } from './routes/_authenticated/skills'
 import { Route as ASlugRouteImport } from './routes/a.$slug'
+import { Route as ApiFilesRouteImport } from './routes/api/files'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedBuildIdRouteImport } from './routes/_authenticated/build.$id'
@@ -93,6 +94,11 @@ const ASlugRoute = ASlugRouteImport.update({
   path: '/a/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFilesRoute = ApiFilesRouteImport.update({
+  id: '/api/files',
+  path: '/api/files',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGenerateRoute = ApiGenerateRouteImport.update({
   id: '/api/generate',
   path: '/api/generate',
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/projects': typeof AuthenticatedProjectsRoute
   '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
+  '/api/files': typeof ApiFilesRoute
   '/api/generate': typeof ApiGenerateRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/projects': typeof AuthenticatedProjectsRoute
   '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
+  '/api/files': typeof ApiFilesRoute
   '/api/generate': typeof ApiGenerateRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
+  '/api/files': typeof ApiFilesRoute
   '/api/generate': typeof ApiGenerateRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/build/$id': typeof AuthenticatedBuildIdRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/skills'
     | '/a/$slug'
+    | '/api/files'
     | '/api/generate'
     | '/.lovable/oauth/consent'
     | '/build/$id'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/skills'
     | '/a/$slug'
+    | '/api/files'
     | '/api/generate'
     | '/.lovable/oauth/consent'
     | '/build/$id'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects'
     | '/_authenticated/skills'
     | '/a/$slug'
+    | '/api/files'
     | '/api/generate'
     | '/.lovable/oauth/consent'
     | '/_authenticated/build/$id'
@@ -301,6 +313,7 @@ export interface RootRouteChildren {
   TemplatesRoute: typeof TemplatesRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ASlugRoute: typeof ASlugRoute
+  ApiFilesRoute: typeof ApiFilesRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicBridgeRoute: typeof ApiPublicBridgeRoute
@@ -395,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/a/$slug'
       fullPath: '/a/$slug'
       preLoaderRoute: typeof ASlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files': {
+      id: '/api/files'
+      path: '/api/files'
+      fullPath: '/api/files'
+      preLoaderRoute: typeof ApiFilesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/generate': {
@@ -500,6 +520,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ASlugRoute: ASlugRoute,
+  ApiFilesRoute: ApiFilesRoute,
   ApiGenerateRoute: ApiGenerateRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicBridgeRoute: ApiPublicBridgeRoute,

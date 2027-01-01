@@ -1,22 +1,50 @@
-/** Verifies a Builder88 bearer token on server routes (they skip server-fn middleware). */
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createDataApiClient } from "@neon/neon-js";
+import { createClient as createAuthClient } from "@neon/neon-js/supabase";
 import type { Database } from "@/integrations/supabase/types";
+import { getNeonEndpoints } from "@/lib/neon-config";
+import type { NeonPostgrestClient } from "@neon/neon-js";
 
-export type UserContext = { userId: string; email: string | null; sb: SupabaseClient<Database> };
+export type UserContext = {
+  userId: string;
+  email: string | null;
+  emailVerified: boolean;
+  neon: NeonPostgrestClient<Database>;
+};
 
 export async function userFromRequest(request: Request): Promise<UserContext | null> {
-  const auth = request.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) return null;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  const sb = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-    global: { headers: { Authorization: auth, apikey: key } },
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) return null;
+  const token = authHeader.slice(7).trim();
+  if (!token || token.split(".").length !== 3) return null;
+
+  const { authUrl, dataApiUrl } = getNeonEndpoints();
+  const authClient = createAuthClient<Database>({
+    auth: { url: authUrl },
+    dataApi: { url: dataApiUrl, options: { global: { fetch: globalThis.fetch } } },
   });
-  const { data } = await sb.auth.getUser(auth.slice(7));
-  if (!data.user) return null;
-  return { userId: data.user.id, email: data.user.email ?? null, sb };
+  const { data, error } = await authClient.auth.getClaims(token);
+  const claims = data?.claims;
+  if (error || typeof claims?.sub !== "string") return null;
+
+  const neon = createDataApiClient<Database>({
+    dataApi: {
+      url: dataApiUrl,
+      getToken: async () => token,
+      options: { global: { fetch: globalThis.fetch } },
+    },
+  });
+
+  return {
+    userId: claims.sub,
+    email: typeof claims["email"] === "string" ? claims["email"] : null,
+    emailVerified: claims["emailVerified"] === true,
+    neon,
+  };
 }
 
 export function json(data: unknown, status = 200, extra: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...extra },
+  });
 }

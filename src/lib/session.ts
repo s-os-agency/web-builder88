@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+
+type User = NonNullable<Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"]>;
 
 export function useUser() {
   const [user, setUser] = useState<User | null>(null);

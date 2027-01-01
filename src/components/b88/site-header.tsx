@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 
@@ -12,6 +13,8 @@ const NAV = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { void supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session)); const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session)); return () => data.subscription.unsubscribe(); }, []);
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
@@ -24,7 +27,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
-          <Button variant="hero" asChild><Link to="/projects">My apps</Link></Button>
+          <Button variant="hero" asChild>{signedIn ? <Link to="/projects">My apps</Link> : <Link to="/auth" search={{ redirect: "/projects" }}>Sign in</Link>}</Button>
         </div>
         <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
       </div>
@@ -34,7 +37,7 @@ export function SiteHeader() {
             <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-muted-foreground hover:bg-surface">{n.label}</Link>
           ))}
           <div className="flex gap-2 pt-2">
-            <Button variant="hero" className="flex-1" asChild><Link to="/projects">My apps</Link></Button>
+            <Button variant="hero" className="flex-1" asChild>{signedIn ? <Link to="/projects">My apps</Link> : <Link to="/auth" search={{ redirect: "/projects" }}>Sign in</Link>}</Button>
           </div>
         </div>
       )}

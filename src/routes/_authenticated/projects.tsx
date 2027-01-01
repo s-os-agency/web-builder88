@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Plus, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppTopBar } from "@/components/b88/app-shell";
 import { Button } from "@/components/ui/button";
-import { localDb as supabase, deleteLocalProject } from "@/lib/local-db";
+import { neonClient } from "@/integrations/supabase/client";
+import { createMyProject, deleteMyProject, listMyProjects } from "@/lib/neon-projects";
 import { nameFromPrompt } from "@/lib/html";
 import { PromptBox } from "@/components/b88/prompt-box";
 
@@ -28,23 +29,58 @@ export const Route = createFileRoute("/_authenticated/projects")({
 function Projects() {
   const { prompt } = Route.useSearch();
   const navigate = useNavigate();
-  const started = useRef(false);
-  const { data: projects, isLoading, refetch } = useQuery({
-    queryKey: ["projects"],
-    queryFn: async () => (await supabase.from("projects").select("id,name,description,html,published,visibility,slug,owner_id,updated_at").order("updated_at", { ascending: false })).data ?? [],
-  });
+  const queryClient = useQueryClient();
+  const startedPrompt = useRef<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
-  async function create(p?: string) {
-    const { data, error } = await supabase.from("projects").insert({ name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null }).select("id").single();
-    if (error || !data) { toast.error("Could not create the app"); return; }
-    navigate({ to: "/build/$id", params: { id: data.id }, search: p ? { prompt: p } : {} });
-    return undefined;
+  useEffect(() => {
+    let active = true;
+    void neonClient.auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      setUserId(error ? null : data.user?.id ?? null);
+      setAuthReady(true);
+    }).catch(() => {
+      if (!active) return;
+      setUserId(null);
+      setAuthReady(true);
+    });
+    const { data } = neonClient.auth.onAuthStateChange((_, session) => {
+      if (!active) return;
+      setUserId(session?.user.id ?? null);
+      setAuthReady(true);
+      startedPrompt.current = null;
+    });
+    return () => { active = false; data.subscription.unsubscribe(); };
+  }, []);
+
+  const projectsQuery = useQuery({
+    queryKey: ["projects", userId],
+    enabled: authReady && !!userId,
+    queryFn: listMyProjects,
+  });
+  const projects = projectsQuery.data ?? [];
+  const isLoading = !authReady || (!!userId && projectsQuery.isLoading);
+
+  async function create(p?: string): Promise<string | null> {
+    if (!userId) { toast.error("Sign in to create an app"); return null; }
+    try {
+      const project = await createMyProject({ name: p ? nameFromPrompt(p) : "Untitled app", description: p ?? null });
+      await queryClient.invalidateQueries({ queryKey: ["projects", userId] });
+      await navigate({ to: "/build/$id", params: { id: project.id }, search: p ? { prompt: p } : {} });
+      return project.id;
+    } catch {
+      toast.error("Could not save the app to your account. Please try again.");
+      return null;
+    }
   }
 
   useEffect(() => {
-    if (prompt && !started.current) { started.current = true; create(prompt); }
+    if (!prompt || !authReady || !userId || startedPrompt.current === prompt) return;
+    startedPrompt.current = prompt;
+    void create(prompt).then((id) => { if (!id && startedPrompt.current === prompt) startedPrompt.current = null; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prompt]);
+  }, [prompt, authReady, userId]);
 
   return (
     <div className="min-h-screen">
@@ -56,11 +92,16 @@ function Projects() {
         </div>
 
         <div className="mt-10 flex items-center justify-between">
-          <div><h2 className="text-xl font-semibold">Your apps</h2><p className="text-xs text-muted-foreground">Saved only in this browser — download an app to keep a copy.</p></div>
-          <Button variant="glass" onClick={() => create()}><Plus /> Blank app</Button>
+          <div><h2 className="text-xl font-semibold">Your apps</h2><p className="text-xs text-muted-foreground">Saved to your account and available when you sign in again.</p></div>
+          <Button variant="glass" disabled={!authReady || !userId} onClick={() => void create()}><Plus /> Blank app</Button>
         </div>
         {isLoading ? (
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-64 animate-pulse rounded-2xl bg-surface" />)}</div>
+        ) : projectsQuery.isError ? (
+          <div role="alert" className="mt-6 rounded-2xl border border-destructive/30 p-8 text-center">
+            <p className="text-sm text-muted-foreground">We couldn’t load your saved apps.</p>
+            <Button variant="outline" className="mt-4" onClick={() => void projectsQuery.refetch()}>Try again</Button>
+          </div>
         ) : projects?.length ? (
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
@@ -76,10 +117,18 @@ function Projects() {
                   <div className="min-w-0">
                     <Link to="/build/$id" params={{ id: p.id }} className="block truncate font-semibold hover:text-primary">{p.name}</Link>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Lock className="size-3" /> Saved in this browser · {new Date(p.updated_at).toLocaleDateString()}
+                      <Lock className="size-3" /> Saved to your account · {new Date(p.updated_at).toLocaleDateString()}
                     </p>
                   </div>
-                  <button aria-label={`Delete ${p.name}`} onClick={async () => { if (!window.confirm(`Delete “${p.name}” from this browser?`)) return; await deleteLocalProject(p.id); void refetch(); }} className="rounded-full p-2 text-muted-foreground hover:bg-surface-2 hover:text-destructive"><Trash2 className="size-4" /></button>
+                  <button aria-label={`Delete ${p.name}`} onClick={async () => {
+                    if (!window.confirm(`Delete “${p.name}” and its saved chat and version history from your account?`)) return;
+                    try {
+                      await deleteMyProject(p.id);
+                      await queryClient.invalidateQueries({ queryKey: ["projects", userId] });
+                    } catch {
+                      toast.error("Could not delete the app from your account.");
+                    }
+                  }} className="rounded-full p-2 text-muted-foreground hover:bg-surface-2 hover:text-destructive"><Trash2 className="size-4" /></button>
                 </div>
               </div>
             ))}

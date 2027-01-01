@@ -8,8 +8,9 @@ import { toast } from "sonner";
 import { SiteHeader, SiteFooter } from "@/components/b88/site-header";
 import { TemplateCard, type TemplateRow } from "@/components/b88/template-card";
 import { Button } from "@/components/ui/button";
+import { neonClient } from "@/integrations/supabase/client";
 import { BUILTIN_TEMPLATES, loadTemplateCatalog } from "@/lib/template-catalog";
-import { localDb } from "@/lib/local-db";
+import { createMyProject } from "@/lib/neon-projects";
 import { formatPrice, isTemplateAvailable } from "@/lib/publishing";
 
 export const Route = createFileRoute("/templates")({
@@ -29,6 +30,12 @@ export const Route = createFileRoute("/templates")({
 
 function Templates() {
   const [cat, setCat] = useState("All");
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    void neonClient.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    const { data } = neonClient.auth.onAuthStateChange((_, session) => setUserId(session?.user.id ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
   const navigate = useNavigate();
   const { data = BUILTIN_TEMPLATES } = useQuery({
     queryKey: ["templates", "catalog"],
@@ -38,7 +45,6 @@ function Templates() {
     retry: false,
   });
   const cats = ["All", ...new Set(data.map((t) => t.category))];
-
   const search = Route.useSearch();
   const startCheckout = useServerFn(startTemplateCheckout);
   const claim = useServerFn(claimTemplatePurchase);
@@ -46,10 +52,18 @@ function Templates() {
   const claimed = useRef(false);
 
   async function copyIntoApps(name: string, description: string, html: string) {
-    const { data: p, error } = await localDb.from("projects").insert({ name, description, html }).select("id").single();
-    if (error || !p) { toast.error("Could not copy the template"); return; }
-    await localDb.from("project_versions").insert({ project_id: p.id, html, prompt: `Started from template: ${name}` });
-    navigate({ to: "/build/$id", params: { id: p.id }, search: {} });
+    const { data: { user } } = await neonClient.auth.getUser();
+    if (!user) { void navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
+    let project: { id: string };
+    try {
+      project = await createMyProject({ name, description, html });
+    } catch {
+      toast.error("Could not save the template to your account.");
+      return;
+    }
+    const { error: versionError } = await neonClient.from("project_versions").insert({ project_id: project.id, html, prompt: `Started from template: ${name}` });
+    if (versionError) toast.error("The template was saved, but its first version could not be recorded.");
+    await navigate({ to: "/build/$id", params: { id: project.id }, search: {} });
   }
 
   useEffect(() => {
@@ -69,11 +83,13 @@ function Templates() {
   }, [search.paid, search.checkout]);
 
   async function use(t: TemplateRow) {
+    if (!userId) { void navigate({ to: "/auth", search: { redirect: "/templates" } }); return; }
     if (!isTemplateAvailable(t.price_label, t.price_fils)) { toast.error("This template has no available checkout"); return; }
     if (t.price_fils) {
       setBuying(t.id);
       try {
         const r = await startCheckout({ data: { templateId: t.id, origin: window.location.origin } });
+        if (!r.ok) throw new Error(r.error);
         window.location.assign(r.url);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Could not start checkout");
@@ -102,6 +118,7 @@ function Templates() {
             <TemplateCard key={t.id} t={t} action={<Button variant="hero" className="mt-4 w-full" disabled={buying === t.id || !isTemplateAvailable(t.price_label, t.price_fils)} onClick={() => use(t)}>{!isTemplateAvailable(t.price_label, t.price_fils) ? "Checkout unavailable" : t.price_fils ? (buying === t.id ? "Opening checkout…" : `Buy for ${formatPrice(t.price_fils, t.currency ?? "AED")}`) : "Use template"}</Button>} />
           ))}
         </div>
+        {!userId && <div className="mt-8 text-center"><Button variant="hero" onClick={() => void navigate({ to: "/auth", search: { redirect: "/templates" } })}>See more templates</Button></div>}
       </section>
       <SiteFooter />
     </div>

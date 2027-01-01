@@ -1,7 +1,7 @@
-/** Only offers with a real fulfillment path may appear in the gallery. */
+/** Only free remixes have a working fulfillment path until Neon checkout is implemented. */
 export function isTemplateAvailable(priceLabel: string, priceFils?: number | null): boolean {
-  // Free remixes, or premium templates sold through Ziina checkout.
-  return priceLabel.trim().toLowerCase() === "free" || (typeof priceFils === "number" && priceFils > 0);
+  void priceFils;
+  return priceLabel.trim().toLowerCase() === "free";
 }
 
 export function formatPrice(priceFils: number, currency: string): string {

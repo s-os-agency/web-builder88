@@ -103,8 +103,8 @@ function IntegrationCard({ meta, row, projectId, projectName, canEdit, connectin
           {canEdit && (
             <div className="mt-auto flex flex-wrap gap-2 pt-4">
               <Button size="sm" variant="glass" disabled={testing} onClick={runTest}>{testing ? <Loader2 className="animate-spin" /> : <FlaskConical />}Send test</Button>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={!row.mine.connected} title={!row.mine.connected ? `Connect your own ${meta.name} to change this` : undefined}><Pencil />Change</Button>
-              <Button size="sm" variant="ghost" onClick={remove}><Trash2 />Remove</Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={!row.mine.connected || !integ.canManage} title={!row.mine.connected ? `Connect your own ${meta.name} to change this` : !integ.canManage ? "Only the project owner or connecting teammate can change this" : undefined}><Pencil />Change</Button>
+              <Button size="sm" variant="ghost" onClick={remove} disabled={!integ.canManage} title={!integ.canManage ? "Only the project owner or connecting teammate can remove this" : undefined}><Trash2 />Remove</Button>
             </div>
           )}
         </div>

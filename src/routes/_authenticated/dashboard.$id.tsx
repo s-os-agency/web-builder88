@@ -211,18 +211,24 @@ function Access({ project, onChange, isOwner }: { project: P; onChange: () => vo
   const [deleting, setDeleting] = useState(false);
   async function remove() {
     setDeleting(true);
-    // Remove stored files first: they are only reachable while the app exists.
-    const bucket = supabase.storage.from("build88-files");
-    for (const folder of ["assets", "uploads"]) {
-      const { data } = await bucket.list(`${project.id}/${folder}`, { limit: 1000 });
-      const paths = (data ?? []).filter((f) => f.id).map((f) => `${project.id}/${folder}/${f.name}`);
-      if (paths.length) await bucket.remove(paths);
+    try {
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) { toast.error("Sign in again before deleting this app."); return; }
+      const cleanup = await fetch("/api/files", {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${session.session.access_token}`, "content-type": "application/json" },
+        body: JSON.stringify({ projectId: project.id }),
+      });
+      if (!cleanup.ok) { toast.error("File cleanup failed; the app was not deleted."); return; }
+      const { error } = await supabase.from("projects").delete().eq("id", project.id);
+      if (error) { toast.error("Couldn't delete the app; its project record is still available."); return; }
+      toast.success(`“${project.name}” was deleted`);
+      navigate({ to: "/projects" });
+    } catch {
+      toast.error("File cleanup failed; the app was not deleted.");
+    } finally {
+      setDeleting(false);
     }
-    const { error } = await supabase.from("projects").delete().eq("id", project.id);
-    setDeleting(false);
-    if (error) { toast.error("Couldn't delete the app"); return; }
-    toast.success(`“${project.name}” was deleted`);
-    navigate({ to: "/projects" });
   }
   async function set(v: boolean) {
     const slug = project.slug ?? slugify(project.name);

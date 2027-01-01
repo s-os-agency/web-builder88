@@ -6,7 +6,7 @@ import {
   ArrowLeft, Code2, Eye, History, Monitor, Palette, Puzzle, RefreshCw,
   Download, Smartphone, Tablet, TriangleAlert, X,
 } from "lucide-react";
-import { localDb as supabase } from "@/lib/local-db";
+import { neonClient } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -18,6 +18,7 @@ import { Composer, type ComposerMode } from "@/components/b88/composer";
 import { ChatMessage, type Msg } from "@/components/b88/chat-message";
 import { ExtensionsPanel, useSkillLibrary, type ExtTab } from "@/components/b88/extensions-panel";
 import { extractHtml, nameFromPrompt, splitReply, slugify } from "@/lib/html";
+import { insertProjectChatMessage, loadProjectChat, loadProjectVersions, saveProjectHtml, saveProjectVersion, updateProjectChatMessage } from "@/lib/neon-project-persistence";
 import { sandboxHtml, listenSandboxStorage } from "@/lib/sandbox";
 import { attachBridge } from "@/lib/bridge";
 import { parseCommand, parseGoalPlan, type GoalState, type MenuItem } from "@/lib/commands";
@@ -65,19 +66,41 @@ function Builder() {
   const { prompt: initialPrompt } = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { data: project, refetch } = useQuery({
-    queryKey: ["project", id],
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void neonClient.auth.getUser().then(({ data, error }) => {
+      if (!active) return;
+      setUserId(error ? null : data.user?.id ?? null);
+      setAuthReady(true);
+    }).catch(() => {
+      if (!active) return;
+      setUserId(null);
+      setAuthReady(true);
+    });
+    const { data } = neonClient.auth.onAuthStateChange((_, session) => {
+      if (!active) return;
+      setUserId(session?.user.id ?? null);
+      setAuthReady(true);
+    });
+    return () => { active = false; data.subscription.unsubscribe(); };
+  }, []);
+  const { data: project, error: projectError, refetch } = useQuery({
+    queryKey: ["project", userId, id],
+    enabled: authReady && !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("projects").select("*").eq("id", id).single();
+      const { data, error } = await neonClient.from("projects").select("*").eq("id", id).single();
       if (error) throw error;
       return data;
     },
   });
-  const { data: savedMsgs } = useQuery({
-    queryKey: ["messages", id],
-    queryFn: async () => (await supabase.from("chat_messages").select("id,role,content,mode,suggestions,attachments").eq("project_id", id).order("created_at")).data ?? [],
+  const { data: savedMsgs, error: messagesError, refetch: refetchMessages } = useQuery({
+    queryKey: ["messages", userId, id],
+    enabled: authReady && !!userId,
+    queryFn: () => loadProjectChat(id),
   });
-  const { data: lib } = useSkillLibrary();
+  const { data: lib } = useSkillLibrary(userId);
 
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -107,6 +130,12 @@ function Builder() {
   const noticeRef = useRef<Map<string, number>>(new Map());
   const autoSent = useRef(false);
 
+  useEffect(() => {
+    setMessages([]);
+    setHtml(null);
+    setName("");
+    autoSent.current = false;
+  }, [userId, id]);
   useEffect(() => { htmlRef.current = html; setRuntimeErrors([]); }, [html, reloadKey]);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => listenSandboxStorage(), []);
@@ -125,7 +154,7 @@ function Builder() {
   useEffect(() => {
     if (savedMsgs) setMessages(savedMsgs.map((m) => ({ ...m, suggestions: (m.suggestions as string[]) ?? [], attachments: (m.attachments as unknown as ChatAttachment[]) ?? [] })));
   }, [savedMsgs]);
-  useEffect(() => { if (project) { setHtml(project.html); setName(project.name); } }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (project) { setHtml(project.html); setName(project.name); } }, [userId, project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, streaming]);
   useEffect(() => {
     if (initialPrompt && project && savedMsgs && savedMsgs.length === 0 && !autoSent.current) {
@@ -157,10 +186,12 @@ function Builder() {
     abortRef.current = ac;
     let full = "";
     try {
+      const { data: { session } } = await neonClient.auth.getSession();
+      if (!session) throw new Error("Sign in before generating.");
       const res = await fetch("/api/generate", {
         method: "POST",
         signal: ac.signal,
-        headers: { "content-type": "application/json", },
+        headers: { "content-type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ projectId: id, history: [], currentHtml: htmlRef.current, style, plugins: project?.plugins ?? [], projectSkills: project?.skills ?? [], ...body }),
       });
       if (!res.ok || !res.body) throw new Error((await res.text()) || "Something went wrong");
@@ -187,12 +218,16 @@ function Builder() {
       .filter((x) => x.mode !== "goal" && x.mode !== "help")
       .map((x) => ({ role: x.role as "user" | "assistant", content: x.content }));
     const atts = o.attachments ?? [];
-    void autoName(o.display ?? o.prompt);
     if (!o.silentUser) {
       const shown = o.display ?? o.prompt;
+      try {
+        await insertProjectChatMessage({ project_id: id, role: "user", content: shown, mode: o.mode, attachments: atts.map(({ text: _t, ...a }) => a) as never });
+      } catch {
+        toast.error("Couldn't save your message to your account");
+        return { built: false, replied: false };
+      }
       addLocal({ role: "user", content: shown, mode: o.mode, attachments: atts });
-      const { error } = await supabase.from("chat_messages").insert({ project_id: id, role: "user", content: shown, mode: o.mode, attachments: atts.map(({ text: _t, ...a }) => a) as never });
-      if (error) toast.error("Couldn't save your message");
+      void autoName(shown);
     }
     setStreaming("");
     setStreamLabel(o.label ?? null);
@@ -210,18 +245,21 @@ function Builder() {
     const content = message || (newHtml ? "Your app is ready. Take a look!" : full || "No response.");
     let built = false;
     if (newHtml && /<\/html>/i.test(newHtml)) {
-      const { error: saveError } = await supabase.from("projects").update({ html: newHtml, updated_at: new Date().toISOString() }).eq("id", id);
-      if (saveError) {
-        toast.error("Couldn't save the build. Your saved app has not changed.");
-      } else {
-        const { error: versionError } = await supabase.from("project_versions").insert({ project_id: id, html: newHtml, prompt: (o.display ?? o.prompt).slice(0, 500) });
-        if (versionError) toast.error("The app was saved, but its history version couldn't be saved.");
-        built = !versionError;
+      try {
+        await saveProjectHtml(id, newHtml);
+        built = true;
+        try {
+          await saveProjectVersion(id, newHtml, (o.display ?? o.prompt).slice(0, 500));
+        } catch {
+          toast.error("The app was saved, but its history version couldn't be saved.");
+        }
         setHtml(newHtml);
         htmlRef.current = newHtml;
         setMobileTab("preview");
         void refetch();
-        qc.invalidateQueries({ queryKey: ["versions", id] });
+        qc.invalidateQueries({ queryKey: ["versions", userId, id] });
+      } catch {
+        toast.error("Couldn't save the build. Your saved app has not changed.");
       }
     } else if (newHtml) {
       toast.error("The build was cut short. Try again or ask for a smaller change.");
@@ -229,8 +267,11 @@ function Builder() {
     const sugg = o.noSuggestions ? [] : suggestions;
     if (full) {
       const savedMode = o.kind ?? o.mode;
-      const { error } = await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content, mode: savedMode, suggestions: sugg });
-      if (error) toast.error("Couldn't save the reply");
+      try {
+        await insertProjectChatMessage({ project_id: id, role: "assistant", content, mode: savedMode, suggestions: sugg });
+      } catch {
+        toast.error("The reply is shown here, but couldn't be saved to your account.");
+      }
       addLocal({ role: "assistant", content, mode: savedMode, suggestions: sugg });
     }
     setStreaming(null);
@@ -244,23 +285,35 @@ function Builder() {
     if (!project || project.name !== "Untitled app" || messagesRef.current.length > 0) return;
     const n = nameFromPrompt(text);
     if (n === "Untitled app") return;
+    const { error } = await neonClient.from("projects").update({ name: n }).eq("id", id).select("id").single();
+    if (error) { toast.error("The app was created, but its name couldn't be saved."); return; }
     setName(n);
-    await supabase.from("projects").update({ name: n }).eq("id", id);
     void refetch();
   }
 
   async function saveGoal(rowId: string, g: GoalState) {
     const content = JSON.stringify(g);
+    try {
+      await updateProjectChatMessage(rowId, content);
+    } catch {
+      toast.error("Goal progress couldn't be saved to your account.");
+      return false;
+    }
     setMessages((p) => p.map((m) => (m.id === rowId ? { ...m, content } : m)));
-    await supabase.from("chat_messages").update({ content }).eq("id", rowId);
+    return true;
   }
 
   async function runGoal(objective: string, attachments: ChatAttachment[] = []) {
     if (!project || busy) return;
     goalStop.current = false;
-    void autoName(objective);
+    try {
+      await insertProjectChatMessage({ project_id: id, role: "user", content: objective, mode: "goal", attachments: attachments.map(({ text: _t, ...a }) => a) as never });
+    } catch {
+      toast.error("Couldn't save your goal to your account");
+      return;
+    }
     addLocal({ role: "user", content: objective, mode: "goal", attachments });
-    await supabase.from("chat_messages").insert({ project_id: id, role: "user", content: objective, mode: "goal", attachments: attachments.map(({ text: _t, ...a }) => a) as never });
+    void autoName(objective);
     setStreaming("");
     setStreamLabel("Planning your goal…");
     const planText = await generate({ mode: "goal", prompt: objective, attachments }, () => undefined);
@@ -271,12 +324,16 @@ function Builder() {
       if (planText) {
         const msg = "I couldn't turn that into a step-by-step plan. Try describing the end result in a sentence or two.";
         addLocal({ role: "assistant", content: msg, mode: "build" });
-        await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content: msg, mode: "build" });
+        try {
+          await insertProjectChatMessage({ project_id: id, role: "assistant", content: msg, mode: "build" });
+        } catch {
+          toast.error("The reply is shown here, but couldn't be saved to your account.");
+        }
       }
       return;
     }
     const goal: GoalState = { objective, summary: plan.summary, steps: plan.steps.map((s) => ({ ...s, status: "pending" })), finished: false };
-    const { data: row, error } = await supabase.from("chat_messages").insert({ project_id: id, role: "assistant", content: JSON.stringify(goal), mode: "goal" }).select("id").single();
+    const { data: row, error } = await neonClient.from("chat_messages").insert({ project_id: id, role: "assistant", content: JSON.stringify(goal), mode: "goal" }).select("id").single();
     if (error || !row) { toast.error("Couldn't start the goal"); return; }
     setMessages((p) => [...p, { id: row.id, role: "assistant", content: JSON.stringify(goal), mode: "goal", suggestions: [], attachments: [] }]);
     setGoalRunningId(row.id);
@@ -286,7 +343,7 @@ function Builder() {
       if (!step) break;
       if (goalStop.current) { goal.steps.slice(i).forEach((s) => (s.status = "stopped")); break; }
       step.status = "running";
-      await saveGoal(row.id, goal);
+      if (!(await saveGoal(row.id, goal))) break;
       const done = goal.steps.slice(0, i).map((s, j) => `${j + 1}. ${s.title}`).join("\n");
       const r = await runAI({
         mode: "build",
@@ -307,19 +364,31 @@ function Builder() {
   }
 
   async function restore(h: string, note: string) {
-    const { error } = await supabase.from("projects").update({ html: h }).eq("id", id);
-    if (error) throw new Error("Couldn't restore the app");
-    const { error: versionError } = await supabase.from("project_versions").insert({ project_id: id, html: h, prompt: note });
-    if (versionError) toast.error("App restored, but the history entry couldn't be saved");
+    try {
+      await saveProjectHtml(id, h);
+    } catch {
+      throw new Error("Couldn't restore the app");
+    }
+    try {
+      await saveProjectVersion(id, h, note);
+    } catch {
+      toast.error("App restored, but the history entry couldn't be saved");
+    }
     setHtml(h);
     htmlRef.current = h;
     void refetch();
-    qc.invalidateQueries({ queryKey: ["versions", id] });
+    qc.invalidateQueries({ queryKey: ["versions", userId, id] });
   }
 
   async function undo() {
-    const { data } = await supabase.from("project_versions").select("html").eq("project_id", id).order("created_at", { ascending: false }).limit(2);
-    if (!data || data.length < 2) { toast.info("There's no earlier version to go back to."); return; }
+    let data;
+    try {
+      data = await loadProjectVersions(id);
+    } catch {
+      toast.error("Couldn't load app history from your account");
+      return;
+    }
+    if (data.length < 2) { toast.info("There's no earlier version to go back to."); return; }
     const previous = data[1];
     if (!previous) return;
     try {
@@ -328,16 +397,18 @@ function Builder() {
     } catch { toast.error("Couldn't restore the previous version"); }
   }
 
-  async function enablePlugin(p: Plugin) {
+  async function enablePlugin(p: Plugin): Promise<boolean> {
     const current = project?.plugins ?? [];
     if (!current.includes(p.key)) {
-      await supabase.from("projects").update({ plugins: [...current, p.key] }).eq("id", id);
+      const { error } = await neonClient.from("projects").update({ plugins: [...current, p.key] }).eq("id", id).select("id").single();
+      if (error) { toast.error("Couldn't save this plugin to your account"); return false; }
       await refetch();
     }
+    return true;
   }
 
   async function addPlugin(p: Plugin, details = "") {
-    await enablePlugin(p);
+    if (!(await enablePlugin(p))) return;
     setExtOpen(false);
     if (p.connector) {
       toast.info(`Remember to finish ${p.name} setup`, { description: "Connect the account and pick where data goes in the dashboard.", action: { label: "Set up", onClick: () => navigate({ to: "/dashboard/$id", params: { id }, search: { tab: "integrations" } }) } });
@@ -399,15 +470,15 @@ function Builder() {
   }
 
   async function clearChat() {
-    const { error } = await supabase.from("chat_messages").delete().eq("project_id", id);
+    const { error } = await neonClient.from("chat_messages").delete().eq("project_id", id);
     if (error) { toast.error("Couldn't clear the chat"); return; }
     setMessages([]);
-    qc.invalidateQueries({ queryKey: ["messages", id] });
+    qc.invalidateQueries({ queryKey: ["messages", userId, id] });
     toast.success("Chat cleared — your app and versions are untouched");
   }
 
   async function saveStyle(s: AppStyle) {
-    const { error } = await supabase.from("projects").update({ style: s }).eq("id", id);
+    const { error } = await neonClient.from("projects").update({ style: s }).eq("id", id).select("id").single();
     if (error) { toast.error("Couldn't save your style"); return false; }
     refetch();
     toast.success("Style saved");
@@ -416,7 +487,8 @@ function Builder() {
 
   async function saveName() {
     if (project && name.trim() && name !== project.name) {
-      await supabase.from("projects").update({ name: name.trim() }).eq("id", id);
+      const { error } = await neonClient.from("projects").update({ name: name.trim() }).eq("id", id).select("id").single();
+      if (error) { toast.error("Couldn't save the app name to your account"); return; }
       refetch();
     }
   }
@@ -463,6 +535,8 @@ function Builder() {
       <div className="flex min-h-0 flex-1">
         <aside className={`${mobileTab === "chat" ? "flex" : "hidden"} w-full flex-col border-r border-border md:flex md:w-[420px] md:shrink-0`}>
           <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-4">
+            {projectError && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm">Couldn't load this app from your account. <button className="font-medium underline" onClick={() => void refetch()}>Retry</button></div>}
+            {messagesError && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm">Couldn't load chat history from your account. <button className="font-medium underline" onClick={() => void refetchMessages()}>Retry</button></div>}
             {messages.length === 0 && streaming === null && (
               <div className="mt-10 text-center">
                 <LogoMark className="mx-auto size-10" />
@@ -564,7 +638,7 @@ function Builder() {
       <Sheet open={extOpen} onOpenChange={setExtOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-md">
           <SheetHeader><SheetTitle>Skills & plugins</SheetTitle></SheetHeader>
-          {project && <ExtensionsPanel project={project} tab={extTab} onTab={setExtTab} onChange={() => { void refetch(); qc.invalidateQueries({ queryKey: ["project-integrations", id] }); }} onAddPlugin={(p) => void addPlugin(p)} />}
+          {project && <ExtensionsPanel project={project} userId={userId} tab={extTab} onTab={setExtTab} onChange={() => { void refetch(); qc.invalidateQueries({ queryKey: ["project-integrations", id] }); }} onAddPlugin={(p) => void addPlugin(p)} />}
         </SheetContent>
       </Sheet>
 
@@ -588,7 +662,7 @@ function Builder() {
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader><SheetTitle>Version history</SheetTitle></SheetHeader>
-          <Versions projectId={id} onRestore={async (h) => { try { await restore(h, "Restored an earlier version"); setHistoryOpen(false); toast.success("Version restored"); } catch { toast.error("Couldn't restore the version"); } }} />
+          <Versions projectId={id} userId={userId} onRestore={async (h) => { try { await restore(h, "Restored an earlier version"); setHistoryOpen(false); toast.success("Version restored"); } catch { toast.error("Couldn't restore the version"); } }} />
         </SheetContent>
       </Sheet>
 
@@ -622,18 +696,21 @@ function IconBtn({ label, onClick, children }: { label: string; onClick: () => v
   return <button onClick={onClick} aria-label={label} title={label} className="rounded-full p-2 text-muted-foreground hover:bg-surface hover:text-foreground [&_svg]:size-4">{children}</button>;
 }
 
-function Versions({ projectId, onRestore }: { projectId: string; onRestore: (html: string) => void }) {
-  const { data = [] } = useQuery({
-    queryKey: ["versions", projectId],
-    queryFn: async () => (await supabase.from("project_versions").select("id,html,prompt,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50)).data ?? [],
+function Versions({ projectId, userId, onRestore }: { projectId: string; userId: string | null; onRestore: (html: string) => void }) {
+  const { data, error, refetch } = useQuery({
+    queryKey: ["versions", userId, projectId],
+    enabled: !!userId,
+    queryFn: () => loadProjectVersions(projectId),
   });
-  if (!data.length) return <p className="px-4 text-sm text-muted-foreground">No versions yet. Each build is saved here.</p>;
+  const versions = data ?? [];
+  if (error) return <div role="alert" className="px-4 text-sm">Couldn't load app history. <button className="font-medium text-primary underline" onClick={() => void refetch()}>Retry</button></div>;
+  if (!versions.length) return <p className="px-4 text-sm text-muted-foreground">No versions yet. Each build is saved here.</p>;
   return (
     <ol className="space-y-2 px-4 pb-6">
-      {data.map((v, i) => (
+      {versions.map((v, i) => (
         <li key={v.id} className="rounded-xl border border-border p-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{i === 0 ? "Current" : `v${data.length - i}`} · {new Date(v.created_at).toLocaleString()}</span>
+            <span>{i === 0 ? "Current" : `v${versions.length - i}`} · {new Date(v.created_at).toLocaleString()}</span>
             {i > 0 && <button onClick={() => onRestore(v.html)} className="font-medium text-primary">Restore</button>}
           </div>
           <p className="mt-1 line-clamp-2 text-sm">{v.prompt}</p>

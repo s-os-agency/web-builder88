@@ -101,7 +101,8 @@ export function mergeTemplateCatalog(remote: TemplateRow[]): TemplateRow[] {
     if (!isTemplateAvailable(t.price_label, t.price_fils)) continue;
     const key = t.name.toLowerCase();
     const existing = byName.get(key);
-    byName.set(key, { ...t, uses: Math.max(t.uses ?? 0, existing?.uses ?? 0), sourceUrl: existing?.sourceUrl });
+    const sourceUrl = existing?.sourceUrl ?? t.sourceUrl;
+    byName.set(key, { ...t, uses: Math.max(t.uses ?? 0, existing?.uses ?? 0), ...(sourceUrl ? { sourceUrl } : {}) });
   }
   return [...byName.values()].sort((a,b) => b.uses-a.uses);
 }

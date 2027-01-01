@@ -1,0 +1,27 @@
+{
+  "format": "builder88-neon-preview-migrations-v1",
+  "status": "blocked_pending_baseline_ledger_and_parity",
+  "target": {
+    "provider": "Neon",
+    "branchId": "br-dry-math-bdviqn7h",
+    "productionAllowed": false
+  },
+  "baseline": {
+    "verified": false,
+    "neonLedgerPresent": false,
+    "originalDataParityProven": false,
+    "sourceFiles": [
+      "../migrations/0004_neon_builder88_schema.sql",
+      "../migrations/0005_neon_server_runtime.sql"
+    ]
+  },
+  "pendingMigrations": [
+    {
+      "tag": "0006_neon_auth_rls_hardening",
+      "file": "../migrations/0006_neon_auth_rls_hardening.sql",
+      "requiresVerifiedBaseline": true
+    }
+  ],
+  "applyEnabled": false,
+  "rollback": "application_only_leave_additive_schema"
+}

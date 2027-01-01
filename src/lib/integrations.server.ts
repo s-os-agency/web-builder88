@@ -1,9 +1,9 @@
 /**
  * Runs a real integration action for a project, as the teammate who set the
- * integration up, and records it in the activity log. Server-only.
+ * integration up, and records it in the Neon activity log. Server-only.
  */
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { connectorMeta, type ConnectorId, type IntegrationConfig } from "@/lib/connectors";
+import { neonSql } from "@/lib/neon-db.server";
 import {
   IntegrationError, calendarCreate, calendarUpcoming, gmailSend, sheetsAppend, sheetsRows, slackSend,
 } from "@/lib/providers.server";
@@ -25,15 +25,27 @@ export function isIntegrationOp(a: string): a is IntegrationOp {
   return a in OP_CONNECTOR;
 }
 
+type IntegrationRow = { config: IntegrationConfig | null; connected_by: string | null };
 export async function logEvent(projectId: string, provider: string, action: string, status: "ok" | "error", source: Source, detail: string | null) {
-  await supabaseAdmin.from("integration_events").insert({ project_id: projectId, provider, action, status, source, detail: detail?.slice(0, 300) ?? null });
+  try {
+    await neonSql()`
+      INSERT INTO public.integration_events (project_id, provider, action, status, source, detail)
+      VALUES (${projectId}, ${provider}, ${action}, ${status}, ${source}, ${detail?.slice(0, 300) ?? null})
+    `;
+  } catch (error) {
+    console.error("Could not write the Neon integration event.", error);
+  }
 }
 
 export async function loadIntegration(projectId: string, connectorId: ConnectorId): Promise<{ config: IntegrationConfig; connectedBy: string }> {
-  const { data } = await supabaseAdmin.from("integrations").select("config, connected_by").eq("project_id", projectId).eq("provider", connectorId).maybeSingle();
+  const rows = await neonSql()<IntegrationRow[]>`
+    SELECT config, connected_by FROM public.integrations
+    WHERE project_id = ${projectId} AND provider = ${connectorId} LIMIT 1
+  `;
+  const data = rows[0];
   const name = connectorMeta(connectorId)?.name ?? connectorId;
   if (!data || !data.connected_by) throw new IntegrationError("not_setup", `${name} isn't set up for this app yet. Open the app dashboard → Integrations.`);
-  return { config: (data.config ?? {}) as IntegrationConfig, connectedBy: data.connected_by };
+  return { config: data.config ?? {}, connectedBy: data.connected_by };
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -104,7 +116,7 @@ export async function performIntegration(projectId: string, op: IntegrationOp, p
     return result;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Something went wrong";
-    await logEvent(projectId, connectorId, op, "error", source, message).catch(() => undefined);
+    await logEvent(projectId, connectorId, op, "error", source, message);
     throw err instanceof IntegrationError ? err : new IntegrationError("provider", message);
   }
 }

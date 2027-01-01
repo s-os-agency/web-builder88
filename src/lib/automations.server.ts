@@ -1,10 +1,11 @@
 /** Executes automations for real. Server-only. */
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isDue, renderTemplate, type ActionType } from "@/lib/automation-shared";
 import { performIntegration, type Source } from "@/lib/integrations.server";
+import { neonSql } from "@/lib/neon-db.server";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Automation = Tables<"automations">;
+type ProjectName = { name: string };
 
 export async function executeAutomation(a: Automation, data: Record<string, unknown>, source: Source): Promise<{ ok: boolean; error?: string }> {
   const cfg = (a.action_config ?? {}) as Record<string, string>;
@@ -37,28 +38,28 @@ export async function executeAutomation(a: Automation, data: Record<string, unkn
     ok = false;
     error = err instanceof Error ? err.message : "Automation failed";
   }
-  await supabaseAdmin.from("automations").update({
-    run_count: a.run_count + 1,
-    last_run_at: new Date().toISOString(),
-    last_status: ok ? "ok" : "error",
-    last_error: error ?? null,
-  }).eq("id", a.id);
+  await neonSql()`
+    UPDATE public.automations SET
+      run_count = run_count + 1,
+      last_run_at = now(),
+      last_status = ${ok ? "ok" : "error"},
+      last_error = ${error ?? null}
+    WHERE id = ${a.id}
+  `;
   return error ? { ok, error } : { ok };
 }
 
 /** Runs every enabled automation listening for `event` (or "*"). Returns how many ran. */
 export async function runAutomationsForEvent(projectId: string, event: string, data: Record<string, unknown>, source: Source): Promise<number> {
-  const { data: list } = await supabaseAdmin
-    .from("automations")
-    .select("*")
-    .eq("project_id", projectId)
-    .eq("enabled", true)
-    .eq("trigger_type", "event")
-    .in("trigger_config", [event, "*"])
-    .limit(10);
+  const list = await neonSql()<Automation[]>`
+    SELECT * FROM public.automations
+    WHERE project_id = ${projectId} AND enabled = true AND trigger_type = 'event'
+      AND (trigger_config = ${event} OR trigger_config = '*')
+    LIMIT 10
+  `;
   let n = 0;
-  for (const a of list ?? []) {
-    await executeAutomation(a, { ...data, event }, source);
+  for (const automation of list) {
+    await executeAutomation(automation, { ...data, event }, source);
     n++;
   }
   return n;
@@ -66,13 +67,20 @@ export async function runAutomationsForEvent(projectId: string, event: string, d
 
 /** Runs scheduled automations ("hourly" | "daily" | "weekly") that are due. Returns how many ran. */
 export async function runDueSchedules(): Promise<number> {
-  const { data: list } = await supabaseAdmin.from("automations").select("*").eq("enabled", true).eq("trigger_type", "schedule").limit(200);
+  const list = await neonSql()<Automation[]>`
+    SELECT * FROM public.automations WHERE enabled = true AND trigger_type = 'schedule' LIMIT 200
+  `;
   const now = new Date();
   let n = 0;
-  for (const a of list ?? []) {
-    if (!isDue(a.trigger_config, a.last_run_at, now)) continue;
-    const { data: p } = await supabaseAdmin.from("projects").select("name").eq("id", a.project_id).maybeSingle();
-    await executeAutomation(a, { app: p?.name ?? "Your app", date: now.toISOString().slice(0, 10), time: now.toISOString(), schedule: a.trigger_config ?? "" }, "automation");
+  for (const automation of list) {
+    if (!isDue(automation.trigger_config, automation.last_run_at, now)) continue;
+    const projects = await neonSql()<ProjectName[]>`SELECT name FROM public.projects WHERE id = ${automation.project_id} LIMIT 1`;
+    await executeAutomation(automation, {
+      app: projects[0]?.name ?? "Your app",
+      date: now.toISOString().slice(0, 10),
+      time: now.toISOString(),
+      schedule: automation.trigger_config ?? "",
+    }, "automation");
     n++;
   }
   return n;
