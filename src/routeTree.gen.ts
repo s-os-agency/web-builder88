@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CreditsRouteImport } from './routes/credits'
+import { Route as CreditsReturnRouteImport } from './routes/credits-return'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -22,14 +24,23 @@ import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSkillsRouteImport } from './routes/_authenticated/skills'
 import { Route as ASlugRouteImport } from './routes/a.$slug'
 import { Route as ApiGenerateRouteImport } from './routes/api/generate'
+import { Route as InviteCodeRouteImport } from './routes/invite.$code'
+import { Route as PayPackIdRouteImport } from './routes/pay.$packId'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedBuildIdRouteImport } from './routes/_authenticated/build.$id'
 import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard.$id'
+import { Route as ApiBillingBalanceRouteImport } from './routes/api/billing/balance'
+import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
+import { Route as ApiBillingInviteCardRouteImport } from './routes/api/billing/invite-card'
+import { Route as ApiBillingOrderRouteImport } from './routes/api/billing/order'
+import { Route as ApiBillingRedeemRouteImport } from './routes/api/billing/redeem'
 import { Route as ApiPublicBridgeRouteImport } from './routes/api/public/bridge'
 import { Route as ApiPublicUploadRouteImport } from './routes/api/public/upload'
 import { Route as ApiPublicCronAutomationsRouteImport } from './routes/api/public/cron/automations'
 import { Route as ApiPublicFilesSplatRouteImport } from './routes/api/public/files.$'
 import { Route as ApiPublicOauthReturnRouteImport } from './routes/api/public/oauth/return'
+import { Route as ApiPublicWebhooksPaypalRouteImport } from './routes/api/public/webhooks/paypal'
+import { Route as ApiPublicWebhooksZiinaRouteImport } from './routes/api/public/webhooks/ziina'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -44,6 +55,16 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditsRoute = CreditsRouteImport.update({
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditsReturnRoute = CreditsReturnRouteImport.update({
+  id: '/credits-return',
+  path: '/credits-return',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeaturesRoute = FeaturesRouteImport.update({
@@ -98,6 +119,16 @@ const ApiGenerateRoute = ApiGenerateRouteImport.update({
   path: '/api/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InviteCodeRoute = InviteCodeRouteImport.update({
+  id: '/invite/$code',
+  path: '/invite/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayPackIdRoute = PayPackIdRouteImport.update({
+  id: '/pay/$packId',
+  path: '/pay/$packId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -114,6 +145,31 @@ const AuthenticatedDashboardIdRoute =
     path: '/dashboard/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiBillingBalanceRoute = ApiBillingBalanceRouteImport.update({
+  id: '/api/billing/balance',
+  path: '/api/billing/balance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
+  id: '/api/billing/checkout',
+  path: '/api/billing/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingInviteCardRoute = ApiBillingInviteCardRouteImport.update({
+  id: '/api/billing/invite-card',
+  path: '/api/billing/invite-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingOrderRoute = ApiBillingOrderRouteImport.update({
+  id: '/api/billing/order',
+  path: '/api/billing/order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingRedeemRoute = ApiBillingRedeemRouteImport.update({
+  id: '/api/billing/redeem',
+  path: '/api/billing/redeem',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBridgeRoute = ApiPublicBridgeRouteImport.update({
   id: '/api/public/bridge',
   path: '/api/public/bridge',
@@ -140,6 +196,16 @@ const ApiPublicOauthReturnRoute = ApiPublicOauthReturnRouteImport.update({
   path: '/api/public/oauth/return',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksPaypalRoute = ApiPublicWebhooksPaypalRouteImport.update({
+  id: '/api/public/webhooks/paypal',
+  path: '/api/public/webhooks/paypal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebhooksZiinaRoute = ApiPublicWebhooksZiinaRouteImport.update({
+  id: '/api/public/webhooks/ziina',
+  path: '/api/public/webhooks/ziina',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -150,6 +216,8 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/credits': typeof CreditsRoute
+  '/credits-return': typeof CreditsReturnRoute
   '/features': typeof FeaturesRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
@@ -160,19 +228,30 @@ export interface FileRoutesByFullPath {
   '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/invite/$code': typeof InviteCodeRoute
+  '/pay/$packId': typeof PayPackIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/api/billing/balance': typeof ApiBillingBalanceRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/invite-card': typeof ApiBillingInviteCardRoute
+  '/api/billing/order': typeof ApiBillingOrderRoute
+  '/api/billing/redeem': typeof ApiBillingRedeemRoute
   '/api/public/bridge': typeof ApiPublicBridgeRoute
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
   '/api/public/files/$': typeof ApiPublicFilesSplatRoute
   '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
+  '/api/public/webhooks/paypal': typeof ApiPublicWebhooksPaypalRoute
+  '/api/public/webhooks/ziina': typeof ApiPublicWebhooksZiinaRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/credits': typeof CreditsRoute
+  '/credits-return': typeof CreditsReturnRoute
   '/features': typeof FeaturesRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
@@ -183,14 +262,23 @@ export interface FileRoutesByTo {
   '/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/invite/$code': typeof InviteCodeRoute
+  '/pay/$packId': typeof PayPackIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/build/$id': typeof AuthenticatedBuildIdRoute
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/api/billing/balance': typeof ApiBillingBalanceRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/invite-card': typeof ApiBillingInviteCardRoute
+  '/api/billing/order': typeof ApiBillingOrderRoute
+  '/api/billing/redeem': typeof ApiBillingRedeemRoute
   '/api/public/bridge': typeof ApiPublicBridgeRoute
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
   '/api/public/files/$': typeof ApiPublicFilesSplatRoute
   '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
+  '/api/public/webhooks/paypal': typeof ApiPublicWebhooksPaypalRoute
+  '/api/public/webhooks/ziina': typeof ApiPublicWebhooksZiinaRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -198,6 +286,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/credits': typeof CreditsRoute
+  '/credits-return': typeof CreditsReturnRoute
   '/features': typeof FeaturesRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
@@ -208,14 +298,23 @@ export interface FileRoutesById {
   '/_authenticated/skills': typeof AuthenticatedSkillsRoute
   '/a/$slug': typeof ASlugRoute
   '/api/generate': typeof ApiGenerateRoute
+  '/invite/$code': typeof InviteCodeRoute
+  '/pay/$packId': typeof PayPackIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/build/$id': typeof AuthenticatedBuildIdRoute
   '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/api/billing/balance': typeof ApiBillingBalanceRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/invite-card': typeof ApiBillingInviteCardRoute
+  '/api/billing/order': typeof ApiBillingOrderRoute
+  '/api/billing/redeem': typeof ApiBillingRedeemRoute
   '/api/public/bridge': typeof ApiPublicBridgeRoute
   '/api/public/upload': typeof ApiPublicUploadRoute
   '/api/public/cron/automations': typeof ApiPublicCronAutomationsRoute
   '/api/public/files/$': typeof ApiPublicFilesSplatRoute
   '/api/public/oauth/return': typeof ApiPublicOauthReturnRoute
+  '/api/public/webhooks/paypal': typeof ApiPublicWebhooksPaypalRoute
+  '/api/public/webhooks/ziina': typeof ApiPublicWebhooksZiinaRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -223,6 +322,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/credits'
+    | '/credits-return'
     | '/features'
     | '/mcp'
     | '/pricing'
@@ -233,19 +334,30 @@ export interface FileRouteTypes {
     | '/skills'
     | '/a/$slug'
     | '/api/generate'
+    | '/invite/$code'
+    | '/pay/$packId'
     | '/.lovable/oauth/consent'
     | '/build/$id'
     | '/dashboard/$id'
+    | '/api/billing/balance'
+    | '/api/billing/checkout'
+    | '/api/billing/invite-card'
+    | '/api/billing/order'
+    | '/api/billing/redeem'
     | '/api/public/bridge'
     | '/api/public/upload'
     | '/api/public/cron/automations'
     | '/api/public/files/$'
     | '/api/public/oauth/return'
+    | '/api/public/webhooks/paypal'
+    | '/api/public/webhooks/ziina'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/credits'
+    | '/credits-return'
     | '/features'
     | '/mcp'
     | '/pricing'
@@ -256,20 +368,31 @@ export interface FileRouteTypes {
     | '/skills'
     | '/a/$slug'
     | '/api/generate'
+    | '/invite/$code'
+    | '/pay/$packId'
     | '/.lovable/oauth/consent'
     | '/build/$id'
     | '/dashboard/$id'
+    | '/api/billing/balance'
+    | '/api/billing/checkout'
+    | '/api/billing/invite-card'
+    | '/api/billing/order'
+    | '/api/billing/redeem'
     | '/api/public/bridge'
     | '/api/public/upload'
     | '/api/public/cron/automations'
     | '/api/public/files/$'
     | '/api/public/oauth/return'
+    | '/api/public/webhooks/paypal'
+    | '/api/public/webhooks/ziina'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/credits'
+    | '/credits-return'
     | '/features'
     | '/mcp'
     | '/pricing'
@@ -280,14 +403,23 @@ export interface FileRouteTypes {
     | '/_authenticated/skills'
     | '/a/$slug'
     | '/api/generate'
+    | '/invite/$code'
+    | '/pay/$packId'
     | '/.lovable/oauth/consent'
     | '/_authenticated/build/$id'
     | '/_authenticated/dashboard/$id'
+    | '/api/billing/balance'
+    | '/api/billing/checkout'
+    | '/api/billing/invite-card'
+    | '/api/billing/order'
+    | '/api/billing/redeem'
     | '/api/public/bridge'
     | '/api/public/upload'
     | '/api/public/cron/automations'
     | '/api/public/files/$'
     | '/api/public/oauth/return'
+    | '/api/public/webhooks/paypal'
+    | '/api/public/webhooks/ziina'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -295,6 +427,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CreditsRoute: typeof CreditsRoute
+  CreditsReturnRoute: typeof CreditsReturnRoute
   FeaturesRoute: typeof FeaturesRoute
   McpRoute: typeof McpRoute
   PricingRoute: typeof PricingRoute
@@ -302,12 +436,21 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ASlugRoute: typeof ASlugRoute
   ApiGenerateRoute: typeof ApiGenerateRoute
+  InviteCodeRoute: typeof InviteCodeRoute
+  PayPackIdRoute: typeof PayPackIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiBillingBalanceRoute: typeof ApiBillingBalanceRoute
+  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
+  ApiBillingInviteCardRoute: typeof ApiBillingInviteCardRoute
+  ApiBillingOrderRoute: typeof ApiBillingOrderRoute
+  ApiBillingRedeemRoute: typeof ApiBillingRedeemRoute
   ApiPublicBridgeRoute: typeof ApiPublicBridgeRoute
   ApiPublicUploadRoute: typeof ApiPublicUploadRoute
   ApiPublicCronAutomationsRoute: typeof ApiPublicCronAutomationsRoute
   ApiPublicFilesSplatRoute: typeof ApiPublicFilesSplatRoute
   ApiPublicOauthReturnRoute: typeof ApiPublicOauthReturnRoute
+  ApiPublicWebhooksPaypalRoute: typeof ApiPublicWebhooksPaypalRoute
+  ApiPublicWebhooksZiinaRoute: typeof ApiPublicWebhooksZiinaRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -332,6 +475,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credits': {
+      id: '/credits'
+      path: '/credits'
+      fullPath: '/credits'
+      preLoaderRoute: typeof CreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credits-return': {
+      id: '/credits-return'
+      path: '/credits-return'
+      fullPath: '/credits-return'
+      preLoaderRoute: typeof CreditsReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/features': {
@@ -404,6 +561,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invite/$code': {
+      id: '/invite/$code'
+      path: '/invite/$code'
+      fullPath: '/invite/$code'
+      preLoaderRoute: typeof InviteCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/$packId': {
+      id: '/pay/$packId'
+      path: '/pay/$packId'
+      fullPath: '/pay/$packId'
+      preLoaderRoute: typeof PayPackIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -424,6 +595,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/$id'
       preLoaderRoute: typeof AuthenticatedDashboardIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/billing/balance': {
+      id: '/api/billing/balance'
+      path: '/api/billing/balance'
+      fullPath: '/api/billing/balance'
+      preLoaderRoute: typeof ApiBillingBalanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/checkout': {
+      id: '/api/billing/checkout'
+      path: '/api/billing/checkout'
+      fullPath: '/api/billing/checkout'
+      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/invite-card': {
+      id: '/api/billing/invite-card'
+      path: '/api/billing/invite-card'
+      fullPath: '/api/billing/invite-card'
+      preLoaderRoute: typeof ApiBillingInviteCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/order': {
+      id: '/api/billing/order'
+      path: '/api/billing/order'
+      fullPath: '/api/billing/order'
+      preLoaderRoute: typeof ApiBillingOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/redeem': {
+      id: '/api/billing/redeem'
+      path: '/api/billing/redeem'
+      fullPath: '/api/billing/redeem'
+      preLoaderRoute: typeof ApiBillingRedeemRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/bridge': {
       id: '/api/public/bridge'
@@ -460,6 +666,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/paypal': {
+      id: '/api/public/webhooks/paypal'
+      path: '/api/public/webhooks/paypal'
+      fullPath: '/api/public/webhooks/paypal'
+      preLoaderRoute: typeof ApiPublicWebhooksPaypalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/ziina': {
+      id: '/api/public/webhooks/ziina'
+      path: '/api/public/webhooks/ziina'
+      fullPath: '/api/public/webhooks/ziina'
+      preLoaderRoute: typeof ApiPublicWebhooksZiinaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -493,6 +713,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CreditsRoute: CreditsRoute,
+  CreditsReturnRoute: CreditsReturnRoute,
   FeaturesRoute: FeaturesRoute,
   McpRoute: McpRoute,
   PricingRoute: PricingRoute,
@@ -501,12 +723,21 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ASlugRoute: ASlugRoute,
   ApiGenerateRoute: ApiGenerateRoute,
+  InviteCodeRoute: InviteCodeRoute,
+  PayPackIdRoute: PayPackIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiBillingBalanceRoute: ApiBillingBalanceRoute,
+  ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
+  ApiBillingInviteCardRoute: ApiBillingInviteCardRoute,
+  ApiBillingOrderRoute: ApiBillingOrderRoute,
+  ApiBillingRedeemRoute: ApiBillingRedeemRoute,
   ApiPublicBridgeRoute: ApiPublicBridgeRoute,
   ApiPublicUploadRoute: ApiPublicUploadRoute,
   ApiPublicCronAutomationsRoute: ApiPublicCronAutomationsRoute,
   ApiPublicFilesSplatRoute: ApiPublicFilesSplatRoute,
   ApiPublicOauthReturnRoute: ApiPublicOauthReturnRoute,
+  ApiPublicWebhooksPaypalRoute: ApiPublicWebhooksPaypalRoute,
+  ApiPublicWebhooksZiinaRoute: ApiPublicWebhooksZiinaRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
