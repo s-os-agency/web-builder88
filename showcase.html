@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Source: https://github.com/Motionsites-AI/liquid-ripple-agency/blob/main/index.html
+MIT License
+
+Copyright (c) 2026 MotionSites
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<title>web-builder88 — S/ Repository</title>
+<meta name="description" content="Public repository in the S/Agency portfolio.">
+<style>
+
+
+
+
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#000;color:#fff;-webkit-text-size-adjust:100%}
+body{font-family:"Inter Tight",Helvetica,Arial,sans-serif;font-weight:400;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+ul{list-style:none}
+:focus-visible{outline:1px dashed #fff;outline-offset:3px}
+
+.hero{
+  --u:min(calc(100vw / 1440),calc(100svh / 900));
+  --pw:calc(396 * var(--u)); --ph:calc(504 * var(--u)); --gap:calc(102 * var(--u));
+  --wf:calc(228 * var(--u));
+  --cy:calc(50% - 41 * var(--u));
+  position:relative;height:100svh;overflow:hidden;background:#000;isolation:isolate;
+}
+.photos{position:absolute;left:50%;top:calc(50% - 294 * var(--u));transform:translateX(-50%);display:flex;gap:var(--gap)}
+.photo{flex:none;width:var(--pw);height:var(--ph);overflow:hidden}
+.photo img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.liquid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+.liquid.on{visibility:visible}
+
+.word{position:absolute;left:50%;top:var(--cy);transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:.066em;font-size:var(--wf);font-weight:400;line-height:1;white-space:nowrap;color:#fff;mix-blend-mode:difference;pointer-events:none;user-select:none}
+.word span{display:block}
+.word .i{font-style:italic}
+.word .s{font-family:"Playfair Display",Georgia,serif;font-size:1.06em}
+
+.guides{position:absolute;left:50%;top:50%;overflow:visible;width:calc(1440 * var(--u));height:calc(900 * var(--u));transform:translate(-50%,-50%);pointer-events:none;fill:none;stroke:#fff;stroke-width:1;stroke-dasharray:6 4.5}
+.guides *{vector-effect:non-scaling-stroke}
+.guides .inner{opacity:.48}
+.guides .outer{opacity:.24}
+.guides .axes{opacity:.18}
+.guides .levels{opacity:.15}
+
+.ui{position:absolute;text-transform:uppercase;font-size:max(11px,calc(16.6 * var(--u)));line-height:max(14px,calc(19.4 * var(--u)))}
+.ui,.links,.contact{mix-blend-mode:difference}
+.ui a,.cta{transition:opacity .25s}
+.nav{left:calc(24 * var(--u));top:calc(17 * var(--u))}
+.tagline{left:50%;top:calc(17 * var(--u));transform:translateX(-50%);text-align:center;white-space:nowrap}
+.langs{right:calc(24 * var(--u));top:calc(17 * var(--u));text-align:right}
+.nav a,.langs a{display:block}
+.links{position:absolute;left:calc(21 * var(--u));top:calc(50% + 219 * var(--u));width:max(150px,calc(210 * var(--u)));font-size:max(11px,calc(14.4 * var(--u)));isolation:isolate}
+.links a{--r:max(16px,calc(23.4 * var(--u)));display:flex;justify-content:space-between;align-items:center;height:var(--r);padding:0 calc(3.5 * var(--u))}
+.links svg{width:max(8px,calc(11 * var(--u)));height:max(8px,calc(11 * var(--u)));fill:none;stroke:currentColor;stroke-width:1.3}
+.bar{position:absolute;left:0;top:0;width:100%;height:20%;padding:calc(2 * var(--u)) 0;background:#fff;background-clip:content-box;mix-blend-mode:difference;pointer-events:none;transform:translateY(calc(var(--row,2) * 100%));transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.contact{position:absolute;left:50%;bottom:calc(65 * var(--u));transform:translateX(-50%);text-align:center;white-space:nowrap}
+.cta{display:block;min-height:24px;font-family:"Archivo","Inter Tight",sans-serif;font-stretch:113%;font-weight:400;font-size:max(24px,calc(46.5 * var(--u)));line-height:1.12;letter-spacing:-.005em}
+.contact p{text-transform:uppercase;font-size:max(11px,calc(15.4 * var(--u)));line-height:max(14px,calc(20 * var(--u)))}
+.foot{bottom:calc(65 * var(--u));line-height:max(14px,calc(20 * var(--u)))}
+.foot.l{left:calc(24 * var(--u));font-size:max(11px,calc(14.6 * var(--u)))}
+.foot.r{right:calc(24 * var(--u));font-size:max(11px,calc(16 * var(--u)))}
+@media (hover:hover){.nav:hover a:not(:hover),.langs:hover a:not(:hover){opacity:.45}}
+
+/* Portrait: phones and upright tablets. All three photos stay whole. */
+@media (max-aspect-ratio:1/1){
+  .hero{
+    --h:max(100svh,720px);
+    --p:min(calc(100vw / 390),calc(var(--h) / 844));
+    --t:max(11px,calc(12.5 * var(--p))); --row-h:max(24px,calc(23 * var(--p))); --m:max(16px,calc(18 * var(--p)));
+    --top:calc(var(--m) + 5 * var(--row-h) + 14px);
+    --bottom:calc(var(--m) + 5 * var(--row-h) + 6.6 * var(--t) + 34 * var(--p) + 14px);
+    --area:calc(var(--h) - var(--top) - var(--bottom));
+    --cy:calc(var(--top) + var(--area) / 2);
+    --ph:min(calc(var(--area) * .475),calc((100vw - 2 * var(--m) - 14px) / 2 * 1.27));
+    --pw:calc(var(--ph) / 1.27);
+    --wf:min(29.5vw,calc(var(--ph) * .72));
+    height:var(--h);
+  }
+  /* Phones: a zigzag. Cape top left, flower middle right, portrait bottom left */
+  .photos{display:block;left:var(--m);right:var(--m);top:var(--top);height:var(--area);transform:none}
+  .photo{position:absolute}
+  .photo:nth-of-type(1){left:0;top:calc(50% - var(--ph) - 9px)}
+  .photo:nth-of-type(2){right:0;top:calc(50% - var(--ph) / 2)}
+  .photo:nth-of-type(3){left:0;top:calc(50% + 9px)}
+  .guides{top:var(--cy);width:calc(1440 * 100vw / 880);height:calc(900 * 100vw / 880)}
+  .ui{font-size:var(--t);line-height:var(--row-h)}
+  .nav,.langs{top:var(--m)} .nav{left:var(--m)} .langs{right:var(--m)}
+  .nav br{display:none}
+  .tagline{left:auto;right:var(--m);top:calc(var(--m) + 5 * var(--row-h) - 2.9 * var(--t));transform:none;text-align:right;line-height:1.3}
+  .links{left:calc(var(--m) - 4px);width:58vw;top:auto;bottom:calc(var(--m) + 6.6 * var(--t) + 34 * var(--p));font-size:var(--t)}
+  .links a{--r:var(--row-h);padding:0 4px}
+  .contact{bottom:calc(var(--m) + 2.2 * var(--t))}
+  .cta{font-size:calc(30 * var(--p))}
+  .contact p{font-size:var(--t);line-height:1.4}
+  .foot,.foot.l,.foot.r{bottom:var(--m);font-size:max(11px,calc(11 * var(--p)));line-height:1.2}
+  .foot.l{left:var(--m)} .foot.r{right:var(--m)}
+}
+
+/* Upright tablets: the desktop row, with taller photos */
+@media (max-aspect-ratio:1/1) and (min-width:600px){
+  .hero{--gap:3.4vw;--pw:calc((100vw - 2 * var(--m) - 2 * var(--gap)) / 3);--ph:min(calc(var(--pw) * 1.42),var(--area));--wf:21.5vw}
+  .photos{display:flex;align-items:center}
+  .photo,.photo:nth-of-type(n){position:static}
+}
+
+/* Touch screens held sideways: taller rows for fingers */
+@media (pointer:coarse) and (min-aspect-ratio:1/1) and (min-height:541px){
+  .nav,.langs{line-height:max(24px,calc(19.4 * var(--u)))}
+  .nav br{display:none}
+  .links a{--r:max(24px,calc(23.4 * var(--u)))}
+}
+
+/* Short landscape: phones on their side */
+@media (min-aspect-ratio:1/1) and (max-height:540px){
+  .hero{--ph:calc(100svh - 142px);--pw:calc(var(--ph) * .786);--gap:calc(var(--ph) * .2);--wf:calc(var(--ph) * .42);--cy:calc(44px + var(--ph) / 2)}
+  .photos{top:44px}
+  .ui{line-height:24px}
+  .nav{left:16px;top:10px;display:flex;gap:12px} .nav br{display:none}
+  .tagline{display:none}
+  .langs{right:16px;top:10px;display:flex;gap:12px}
+  .links{left:13px;top:auto;bottom:10px;width:220px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+  .links a{--r:24px;padding:0 4px}
+  .bar{width:calc(50% - 6px);height:24px;padding:2px 0;transform:translate(calc(var(--col,0) * (100% + 12px)),calc(var(--line,1) * 24px))}
+  .contact{bottom:14px}
+  .foot.l,.foot.r{left:auto;right:16px;bottom:14px;font-size:11px;line-height:16px} .foot.l{bottom:32px}
+}
+
+/* Entrance: hidden only while the script is ready to reveal it */
+.enter .rise{opacity:0}
+@media (prefers-reduced-motion:reduce){.bar,.ui a,.cta{transition:none}}
+</style>
+<style>.hero{--wf:clamp(30px,13vw,170px)}.word{max-width:90vw;gap:.035em}.ui.tagline{max-width:40vw}.ui.foot.r{font-size:9px}@media(max-width:650px){.hero{--wf:clamp(22px,10vw,75px)}.ui.tagline{max-width:65vw}#dubai-clock{top:6px!important;right:6px!important;font-size:10px!important}}</style></head>
+<body>
+<main class="hero" id="hero">
+  <div class="photos" id="photos">
+    <div class="photo"><img crossorigin="anonymous" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201800%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%23141d22%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23677078%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221800%22%20fill%3D%22url(%23g)%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23a9b4b5%22%20opacity%3D%22.6%22%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22800%22%20r%3D%22420%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22800%22%20r%3D%22320%22%2F%3E%3Cpath%20d%3D%22M0%20800h1000M500%20260v1080%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22160%22%20width%3D%22840%22%20height%3D%221470%22%20rx%3D%2242%22%2F%3E%3C%2Fg%3E%3Ctext%20x%3D%22110%22%20y%3D%22320%22%20fill%3D%22%23fff%22%20font-size%3D%2260%22%20font-family%3D%22sans-serif%22%20letter-spacing%3D%2212%22%3ES%2F%20%201%3C%2Ftext%3E%3Ctext%20x%3D%22110%22%20y%3D%221110%22%20fill%3D%22%23fff%22%20font-size%3D%2274%22%20font-family%3D%22sans-serif%22%3ERepository%3C%2Ftext%3E%3Ctext%20x%3D%22110%22%20y%3D%221210%22%20fill%3D%22%23c3c9cb%22%20font-size%3D%2242%22%20font-family%3D%22sans-serif%22%3Eweb-builder88%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Repository evidence visual"></div>
+    <div class="photo"><img crossorigin="anonymous" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201800%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%23141d22%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23677078%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221800%22%20fill%3D%22url(%23g)%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23a9b4b5%22%20opacity%3D%22.6%22%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22800%22%20r%3D%22420%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22800%22%20r%3D%22320%22%2F%3E%3Cpath%20d%3D%22M0%20800h1000M500%20260v1080%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22160%22%20width%3D%22840%22%20height%3D%221470%22%20rx%3D%2242%22%2F%3E%3C%2Fg%3E%3Ctext%20x%3D%22110%22%20y%3D%22320%22%20fill%3D%22%23fff%22%20font-size%3D%2260%22%20font-family%3D%22sans-serif%22%20letter-spacing%3D%2212%22%3ES%2F%20%202%3C%2Ftext%3E%3Ctext%20x%3D%22110%22%20y%3D%221110%22%20fill%3D%22%23fff%22%20font-size%3D%2274%22%20font-family%3D%22sans-serif%22%3ESource%3C%2Ftext%3E%3Ctext%20x%3D%22110%22%20y%3D%221210%22%20fill%3D%22%23c3c9cb%22%20font-size%3D%2242%22%20font-family%3D%22sans-serif%22%3E196%20files%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Repository evidence visual"></div>
+    <div class="photo"><img crossorigin="anonymous" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201800%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%23141d22%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23677078%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221800%22%20fill%3D%22url(%23g)%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23a9b4b5%22%20opacity%3D%22.6%22%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22800%22%20r%3D%22420%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22800%22%20r%3D%22320%22%2F%3E%3Cpath%20d%3D%22M0%20800h1000M500%20260v1080%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22160%22%20width%3D%22840%22%20height%3D%221470%22%20rx%3D%2242%22%2F%3E%3C%2Fg%3E%3Ctext%20x%3D%22110%22%20y%3D%22320%22%20fill%3D%22%23fff%22%20font-size%3D%2260%22%20font-family%3D%22sans-serif%22%20letter-spacing%3D%2212%22%3ES%2F%20%203%3C%2Ftext%3E%3Ctext%20x%3D%22110%22%20y%3D%221110%22%20fill%3D%22%23fff%22%20font-size%3D%2274%22%20font-family%3D%22sans-serif%22%3ERuntime%3C%2Ftext%3E%3Ctext%20x%3D%22110%22%20y%3D%221210%22%20fill%3D%22%23c3c9cb%22%20font-size%3D%2242%22%20font-family%3D%22sans-serif%22%3EEvidence%20first%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Repository evidence visual"></div>
+  </div>
+  <canvas class="liquid" id="liquid" aria-hidden="true"></canvas>
+
+  <h1 class="word" id="word" aria-label="web-builder88"><span class="rise">W</span><span class="rise">E</span><span class="rise">B</span><span class="rise">B</span><span class="rise">U</span><span class="rise">I</span><span class="rise">L</span></h1>
+
+  <svg class="guides" id="guides" viewBox="0 0 1440 900" aria-hidden="true">
+    <circle class="inner" cx="720" cy="450" r="507"/>
+    <circle class="outer" cx="720" cy="450" r="680"/>
+    <path class="axes" d="M720 -2000V2900M-1280 -1550L2720 2450M2720 -1550L-1280 2450"/>
+    <path class="levels" id="lines" d=""/>
+  </svg>
+
+  <nav class="ui nav" aria-label="Main">
+    <a class="rise" href="#repo-info">Repository</a><a class="rise" href="#repo-info">Overview</a><a class="rise" href="#repo-info">Capabilities</a><a class="rise" href="#repo-info">Source <br>audit</a><a class="rise" href="#repo-info">Evidence</a>
+  </nav>
+  <p class="ui tagline"><span class="rise" style="display:block">web-builder88</span><span class="rise" style="display:block">Repository showcase</span></p>
+  <nav class="ui langs" aria-label="Language">
+    <a class="rise" href="#repo-info" lang="en">Source</a><a class="rise" href="#repo-info">Runtime</a><a class="rise" href="#repo-info">Next step</a>
+  </nav>
+
+  <nav class="links rise" id="links" aria-label="More">
+    <a href="#repo-info">Overview<svg viewBox="0 0 11 11"><path d="M1 10L10 1M2.5 1H10V8.5"/></svg></a>
+    <a href="#repo-info">Source history<svg viewBox="0 0 11 11"><path d="M1 10L10 1M2.5 1H10V8.5"/></svg></a>
+    <a href="#repo-info">Capabilities<svg viewBox="0 0 11 11"><path d="M1 10L10 1M2.5 1H10V8.5"/></svg></a>
+    <a href="#repo-info">Evidence<svg viewBox="0 0 11 11"><path d="M1 10L10 1M2.5 1H10V8.5"/></svg></a>
+    <a href="#repo-info">Repository<svg viewBox="0 0 11 11"><path d="M1 10L10 1M2.5 1H10V8.5"/></svg></a>
+    <span class="bar" id="bar"></span>
+  </nav>
+
+  <div class="contact">
+    <a class="cta rise" href="https://github.com/s-os-agency/web-builder88">Open repository ↗</a>
+    <p class="rise">See current repository</p>
+  </div>
+  <p class="ui foot l rise">PROJECT SHOWCASE</p>
+  <p class="ui foot r rise">MotionSites template · MIT</p>
+</main><section id="repo-info" style="font:16px system-ui;color:#fff;background:#111;padding:40px 5vw"><h2>web-builder88</h2><p>Public repository in the S/Agency portfolio.</p><p>Static project showcase. See the repository for current implementation.</p><a href="https://github.com/s-os-agency/web-builder88" style="color:#e9c481">Repository ↗</a></section><div id="dubai-clock" style="position:fixed;z-index:2147483001;top:10px;right:12px;font:600 12px system-ui;background:#111e;color:#fff;padding:7px 11px;border:1px solid #999;border-radius:999px;letter-spacing:.04em">Dubai · <time id="dubai-time">--:--:--</time></div><script>(()=>{const e=document.getElementById('dubai-time'),f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});const tick=()=>e.textContent=f.format(new Date());tick();setInterval(tick,1000)})();</script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const hero = $('hero'), canvas = $('liquid'), photos = [...document.querySelectorAll('.photo')];
+  const imgs = photos.map(p => p.firstElementChild);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------- links: the white bar follows the pointer or focus ---------- */
+  const links = [...document.querySelectorAll('.links a')], bar = $('bar'), HOME = 2;
+  const moveBar = i => {
+    bar.style.setProperty('--row', i);
+    bar.style.setProperty('--col', i % 2);
+    bar.style.setProperty('--line', i >> 1);
+  };
+  moveBar(HOME);
+  links.forEach((a, i) => { a.addEventListener('pointerenter', () => moveBar(i)); a.addEventListener('focus', () => moveBar(i)); });
+  $('links').addEventListener('pointerleave', () => moveBar(HOME));
+  $('links').addEventListener('focusout', () => moveBar(HOME));
+  document.querySelectorAll('a[href="#repo-info"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+  /* ---------- horizontal guides sit on the word's x-height and baseline ---------- */
+  const probe = document.createElement('canvas').getContext('2d');
+  const placeLines = () => {
+    const word = $('word'), l = word.children[1], box = l.getBoundingClientRect(), size = parseFloat(getComputedStyle(word).fontSize);
+    probe.font = `400 ${size}px "Inter Tight"`;
+    const m = probe.measureText('x');
+    const base = box.top + box.height / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+    const g = $('guides').getBoundingClientRect(), k = 900 / g.height, y = v => ((v - g.top) * k).toFixed(1);
+    $('lines').setAttribute('d', `M-2000 ${y(base - m.actualBoundingBoxAscent)}H3440M-2000 ${y(base)}H3440`);
+  };
+
+  /* ---------- liquid ---------- */
+  const LIFE = 2.6, FADE = .33, GROW = .9, D0 = 190, D1 = 600, MAX = 160, AMOUNT = 150;
+  let gl, ready = false, drawn = '', zigzag = false, ripples = [], raf = 0, scale = 1, W = 0, H = 0, centres = [], tall = 0, spin = 0;
+
+  const VS_RIPPLE = `#version 300 es
+  in vec2 q; in vec4 a; in float s; uniform vec2 size; out vec2 p; out float k;
+  void main(){ p=q; k=s; float c=cos(a.w),n=sin(a.w); vec2 r=mat2(c,n,-n,c)*q*a.z+a.xy; gl_Position=vec4(r.x/size.x*2.-1.,1.-r.y/size.y*2.,0,1); }`;
+  const FS_RIPPLE = `#version 300 es
+  precision highp float; in vec2 p; in float k; out vec4 o;
+  void main(){ float r=length(p), a=atan(p.y,p.x);
+    r*=1.+.07*sin(a*3.)+.05*sin(a*5.+1.7);
+    float ring=smoothstep(1.,.5,r)*mix(.45,1.,smoothstep(0.,.55,r));
+    o=vec4(ring*k,0,0,1); }`;
+  const VS_SCENE = `#version 300 es
+  in vec2 q; out vec2 uv; void main(){ uv=vec2(q.x*.5+.5,.5-q.y*.5); gl_Position=vec4(q,0,1); }`;
+  const FS_SCENE = `#version 300 es
+  precision highp float; in vec2 uv; out vec4 o;
+  uniform sampler2D field, t0, t1, t2; uniform vec2 size; uniform vec4 box[3]; uniform float ratio[3]; uniform float amount;
+  vec3 photo(sampler2D t, vec4 b, float img, vec2 p, vec2 dx, vec2 dy){
+    vec2 l=(p-b.xy)/b.zw, d=min(l,1.-l)*b.zw;
+    vec2 e=vec2(length(vec2(dx.x,dy.x)),length(vec2(dx.y,dy.y)));
+    vec2 c=clamp(d/max(e,1e-4)+.5,0.,1.);
+    float view=b.z/b.w; vec2 f=view>img?vec2(1.,img/view):vec2(view/img,1.);
+    vec3 g=textureGrad(t,(l-.5)*f+.5,dx/b.zw*f,dy/b.zw*f).rgb;
+    return vec3(dot(g,vec3(.2126,.7152,.0722)))*c.x*c.y;
+  }
+  void main(){
+    float v=texture(field,vec2(uv.x,1.-uv.y)).r, a=v*6.2831853;
+    vec2 p=uv*size+vec2(sin(a),cos(a))*v*amount;
+    vec2 dx=dFdx(p), dy=dFdy(p);
+    o=vec4(photo(t0,box[0],ratio[0],p,dx,dy)+photo(t1,box[1],ratio[1],p,dx,dy)+photo(t2,box[2],ratio[2],p,dx,dy),1);
+  }`;
+
+  let rip, scn, field, fbo, inst, data, vaoR, vaoS, fieldType;
+  const program = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh);
+    }
+    gl.bindAttribLocation(p, 0, 'q'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = n => gl.getUniformLocation(p, n);
+    return { p, u };
+  };
+
+  const setup = () => {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    fieldType = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float') ? 'half' : 'byte';
+    rip = program(VS_RIPPLE, FS_RIPPLE); scn = program(VS_SCENE, FS_SCENE);
+    const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    vaoS = gl.createVertexArray(); gl.bindVertexArray(vaoS); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    vaoR = gl.createVertexArray(); gl.bindVertexArray(vaoR); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    data = new Float32Array(MAX * 5); inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    const A = gl.getAttribLocation(rip.p, 'a'), S = gl.getAttribLocation(rip.p, 's');
+    gl.enableVertexAttribArray(A); gl.vertexAttribPointer(A, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(A, 1);
+    gl.enableVertexAttribArray(S); gl.vertexAttribPointer(S, 1, gl.FLOAT, false, 20, 16); gl.vertexAttribDivisor(S, 1);
+    gl.useProgram(scn.p);
+    imgs.forEach((im, i) => {
+      gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(scn.u('t' + i), 1 + i);
+    });
+    gl.uniform1fv(scn.u('ratio'), imgs.map(i => i.naturalWidth / i.naturalHeight));
+    gl.uniform1i(scn.u('field'), 0);
+    field = gl.createTexture(); fbo = gl.createFramebuffer();
+    return true;
+  };
+
+  const resize = () => {
+    const r = hero.getBoundingClientRect(), key = [r.width, r.height, devicePixelRatio, ready].join();
+    if (key === drawn) return; /* phone address bars fire resize without changing the layout */
+    drawn = key; W = r.width; H = r.height;
+    placeLines();
+    const at = photos.map(p => { const b = p.getBoundingClientRect(); return [b.left - r.left + b.width / 2, b.top - r.top + b.height / 2]; });
+    centres = at; zigzag = Math.abs(at[0][1] - at[1][1]) > 20; tall = photos[1].offsetHeight;
+    scale = Math.min(1.8, Math.max(.45, tall / 500));
+    if (!ready) return;
+    const d = Math.min(devicePixelRatio || 1, 2, 3000 / W);
+    canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+    const fw = Math.ceil(W / 2), fh = Math.ceil(H / 2);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, field);
+    if (fieldType === 'half') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, fw, fh, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, field, 0);
+    fbo.w = fw; fbo.h = fh;
+    const boxes = photos.flatMap(p => { const b = p.getBoundingClientRect(); return [b.left - r.left, b.top - r.top, b.width, b.height]; });
+    gl.useProgram(scn.p); gl.uniform4fv(scn.u('box'), boxes); gl.uniform2f(scn.u('size'), W, H); gl.uniform1f(scn.u('amount'), AMOUNT * scale);
+    gl.useProgram(rip.p); gl.uniform2f(rip.u('size'), W, H);
+    draw(performance.now());
+  };
+
+  const draw = now => {
+    let n = 0;
+    ripples = ripples.filter(r => now - r.t < LIFE * 1000);
+    for (const r of ripples) {
+      const t = Math.max(0, now - r.t) / 1000;
+      data.set([r.x, r.y, (D1 - (D1 - D0) * Math.exp(-t / GROW)) / 2 * scale, r.a + t * .5, Math.exp(-t / FADE) * (1 - smooth(LIFE - .6, LIFE, t)) * r.s], n++ * 5);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, fbo.w, fbo.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (n) {
+      gl.useProgram(rip.p); gl.bindVertexArray(vaoR); gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, n * 5));
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(scn.p); gl.bindVertexArray(vaoS); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return n;
+  };
+  const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+  /* One ripple per pointer move over 1 px, at most 60 a second on any display */
+  let px = -99, py = -99, last = -99;
+  const spawn = (x, y, now) => {
+    if (!ready || still.matches) return;
+    if (Math.hypot(x - px, y - py) <= 1 || now - last < 15) return;
+    px = x; py = y; last = now; spin += 2.4;
+    if (ripples.length >= MAX) ripples.shift();
+    ripples.push({ x, y, t: now, a: spin, s: .5 });
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  const at = (cx, cy) => { const r = hero.getBoundingClientRect(); spawn(cx - r.left, cy - r.top, performance.now()); };
+  addEventListener('pointermove', e => { if (e.pointerType !== 'touch') at(e.clientX, e.clientY); }, { passive: true });
+  for (const type of ['touchstart', 'touchmove']) addEventListener(type, e => at(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+
+  /* The opening sweep is one smooth curve through the three photo centres */
+  const path = k => {
+    const [a, b, c] = centres, t = -.2 + 1.4 * k, u = 2 * (t - .5) * (t - 1), v = -4 * t * (t - 1), w = 2 * t * (t - .5);
+    return [a[0] * u + b[0] * v + c[0] * w, a[1] * u + b[1] * v + c[1] * w];
+  };
+
+  let sweep = 0;
+  const SWEEP = 1300;
+  const tick = now => {
+    raf = 0;
+    if (sweep) {
+      const k = (now - sweep) / SWEEP;
+      if (k >= 1) sweep = 0;
+      else if (k >= 0) { const p = path(k); spawn(p[0], p[1] + (zigzag ? 0 : tall * .22 * Math.sin(k * 6.8)), now); };
+    }
+    if (!ready) return;
+    const n = draw(now);
+    if ((n || sweep) && !raf) raf = requestAnimationFrame(tick);
+  };
+
+  /* ---------- load ---------- */
+  const reveal = () => {
+    hero.classList.remove('enter');
+    if (still.matches) return;
+    const ease = 'cubic-bezier(.2,.7,.2,1)';
+    const show = (els, delay, step, y) => els.forEach((e, i) => e.animate([{ opacity: 0, transform: `translateY(${y})` }, { opacity: 1, transform: 'none' }], { duration: 900, delay: delay + i * step, easing: ease, fill: 'backwards' }));
+    show(document.querySelectorAll('.word .rise'), 100, 45, '.12em');
+    show(document.querySelectorAll('.ui .rise,.ui.rise,.links.rise,.contact .rise'), 200, 22, '10px');
+  };
+  if (!still.matches) hero.classList.add('enter');
+  const failsafe = setTimeout(reveal, 4000);
+
+  Promise.all([document.fonts.load('400 40px "Inter Tight"'), document.fonts.load('italic 400 40px "Inter Tight"'), document.fonts.load('400 40px "Archivo"'), document.fonts.load('400 40px "Playfair Display"'), ...imgs.map(i => i.decode())])
+    .catch(() => {})
+    .then(() => {
+      clearTimeout(failsafe);
+      try { ready = setup(); } catch (e) { ready = false; }
+      resize();
+      if (ready) canvas.classList.add('on');
+      reveal();
+      if (ready && !still.matches) { sweep = performance.now() + 900; raf = requestAnimationFrame(tick); }
+    });
+  canvas.addEventListener('webglcontextlost', () => { ready = false; canvas.classList.remove('on'); });
+  addEventListener('resize', resize);
+})();
+</script>
+</body>
+</html>

@@ -1,3 +1,5 @@
+> **Project showcase:** [Open the HTML front door](./showcase.html) — standalone source preview with Dubai clock.
+
 # Builder88
 
 build a fully AI-powered app builder that lets you create fully functional apps using just your words in minutes. No code required.
